@@ -1,0 +1,132 @@
+/* SemakDulu design tokens, taken from the UI draft (claude.ai design canvas, 28 Nov 2026).
+   Verdict colours are fixed by docs/REQUIREMENTS.md §6.4: red / amber / grey, never green. */
+:root {
+  color-scheme: light;
+
+  /* Surfaces and text */
+  --color-bg: #f4f7fa;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f8fafc;
+  --color-ink: #0f1b2d;
+  --color-muted: #475569;
+  --color-border: #cbd5e1;
+  --color-border-strong: #64748b;
+  --color-notice: #e8eef4;
+  --color-error: #8f1d14;
+  --color-error-tint: #fdecea;
+
+  /* Actions (trust blue) */
+  --color-primary: #0369a1;
+  --color-primary-hover: #075985;
+  --color-on-primary: #ffffff;
+  --color-primary-tint: #e3f0f9;
+  --color-primary-tint-hover: #cfe5f4;
+
+  /* Elevation (Crisp Civic Trust) */
+  --shadow-card: 0 1px 2px rgb(15 27 45 / 0.05), 0 4px 12px rgb(15 27 45 / 0.04);
+  --shadow-cta: 0 2px 6px rgb(3 105 161 / 0.24), 0 6px 16px rgb(3 105 161 / 0.14);
+
+  /* Verdicts */
+  --verdict-bahaya: #b42318;
+  --verdict-bahaya-on: #ffffff;
+  --verdict-bahaya-tint: #fdecea;
+  --verdict-bahaya-text: #8f1d14;
+  --verdict-berhati: #e8a317;
+  --verdict-berhati-border: #c28308;
+  --verdict-berhati-on: #0f1b2d;
+  --verdict-berhati-tint: #fff4db;
+  --verdict-berhati-text: #7a4a00;
+  --verdict-tiada: #dde3ea;
+  --verdict-tiada-border: #94a3b8;
+  --verdict-tiada-on: #0f1b2d;
+  /* Chart fill for "no red flags": the banner grey is too faint as a thin bar (1.26:1), so charts
+     use a darker grey from the same family (validated with the dataviz palette script). */
+  --chart-tiada: #64748b;
+
+  /* Type: fonts come from next/font in app/layout.tsx; base size is ≥ 18px (FR-10) */
+  --font-heading: var(--font-lexend), system-ui, sans-serif;
+  --font-body: var(--font-source-sans), system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --text-base: 20px;
+  --text-small: 18px;
+
+  /* Shape and touch */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --tap-min: 44px;
+  --button-height: 64px;
+  --button-height-primary: 72px;
+  --page-max: 480px;
+  --gutter: 20px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  line-height: 1.2;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+a:hover {
+  color: var(--color-primary-hover);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+/* Touch feedback: every button visibly "presses", so older users don't tap twice wondering if it
+   worked. Darkens a little and shrinks slightly; the reduced-motion rule below removes the easing. */
+button,
+a[href^="tel:"] {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 90ms ease-out,
+    filter 90ms ease-out;
+}
+
+button:active:not(:disabled),
+a[href^="tel:"]:active {
+  transform: scale(0.985);
+  filter: brightness(0.92);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
