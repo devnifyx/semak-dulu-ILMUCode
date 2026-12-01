@@ -1,0 +1,473 @@
+.page {
+  min-height: 100dvh;
+  padding: max(24px, env(safe-area-inset-top)) var(--gutter) max(48px, env(safe-area-inset-bottom));
+  font-size: 19px;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+
+
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.langToggle {
+  display: flex;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.langLink,
+.langActive {
+  min-width: 52px;
+  height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-size: var(--text-small);
+}
+
+.langLink {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.langActive {
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-weight: 700;
+}
+
+.langActive:hover {
+  color: var(--color-surface);
+}
+
+.tryIt {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 14px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.tryIt:hover {
+  color: var(--color-on-primary);
+  background: var(--color-primary-hover);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 760px;
+}
+
+.title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1.15;
+}
+
+.sub,
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.sub {
+  font-size: 21px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.tile {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-border);
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tileAccentPrimary {
+  border-top-color: var(--color-primary);
+}
+
+.tileAccentBahaya {
+  border-top-color: var(--verdict-bahaya);
+}
+
+.tileAccentBerhati {
+  border-top-color: var(--verdict-berhati);
+}
+
+.tileAccentTiada {
+  border-top-color: var(--chart-tiada);
+}
+
+.tileLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.tileBahaya {
+  color: var(--verdict-bahaya-text);
+  font-weight: 700;
+}
+
+.tileBerhati {
+  color: var(--verdict-berhati-text);
+  font-weight: 700;
+}
+
+.tileTiada {
+  color: var(--color-muted);
+  font-weight: 700;
+}
+
+.tileValue {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 1.1;
+}
+
+.tileNote {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.h2 {
+  margin: 0;
+  font-weight: 600;
+  font-size: 26px;
+}
+
+.h2Small {
+  margin: 0;
+  font-weight: 600;
+  font-size: 22px;
+}
+
+/* --- Daily chart --- */
+.chartFigure {
+  margin: 0;
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: var(--text-small);
+  color: var(--color-ink);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.chartScroll {
+  overflow-x: auto;
+  padding-top: 28px;
+}
+
+.plot {
+  position: relative;
+  height: 240px;
+  min-width: calc(100% - 36px);
+  width: max-content;
+  margin: 0 0 30px 36px; /* room for tick labels and day labels */
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.gridLine {
+  position: relative;
+  border-top: 1px solid var(--color-border);
+}
+
+.tick {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: -0.7em;
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+.columns {
+  position: relative;
+  height: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px; /* surface gap between adjacent bars */
+}
+
+.column {
+  position: relative;
+  flex: 1 0 46px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  outline-offset: 2px;
+}
+
+.column:hover,
+.column:focus {
+  background: rgb(15 27 45 / 0.04);
+}
+
+.stack {
+  position: relative;
+  width: min(48px, 70%);
+  display: flex;
+  flex-direction: column-reverse; /* first segment (tiada) sits on the baseline */
+  gap: 2px; /* surface gap between stacked segments */
+}
+
+.stack > span:last-child {
+  border-radius: 4px 4px 0 0; /* rounded data-end on the top segment only */
+}
+
+.segBahaya,
+.segBerhati,
+.segTiada {
+  min-height: 3px;
+}
+
+.segBahaya {
+  background: var(--verdict-bahaya);
+}
+
+.segBerhati {
+  background: var(--verdict-berhati);
+}
+
+.segTiada {
+  background: var(--chart-tiada);
+}
+
+.stack > .capValue {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 0;
+  color: var(--color-ink);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.dayLabel {
+  position: absolute;
+  top: calc(100% + 6px);
+  color: var(--color-muted);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  min-width: max-content;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.column:first-child .tooltip {
+  left: 0;
+  transform: none;
+}
+
+.column:last-child .tooltip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+/* :focus (not :focus-visible) so a tap on a phone shows the breakdown too */
+.column:hover .tooltip,
+.column:focus .tooltip {
+  display: flex;
+}
+
+.tableSummary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+}
+
+.tableSummary::-webkit-details-marker {
+  display: none;
+}
+
+.tableSummary svg {
+  flex: none;
+  color: var(--color-muted);
+  transition: transform 160ms ease-out;
+}
+
+.tableDetails[open] .tableSummary svg {
+  transform: rotate(180deg);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.table th,
+.table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: right;
+}
+
+.table th:first-child {
+  text-align: left;
+}
+
+.noData {
+  margin: 0;
+  display: flex;
+  gap: 12px;
+  padding: 20px;
+  background: var(--color-notice);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.noData svg {
+  flex: none;
+}
+
+.lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.card {
+  flex: 1 1 320px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card ul {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.footer {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  border-top: 1px solid var(--color-border);
+  padding-top: 16px;
+}
+
+@media (max-width: 480px) {
+  .title {
+    font-size: 32px;
+  }
+
+  .dayLabel {
+    font-size: 13px;
+  }
+}
