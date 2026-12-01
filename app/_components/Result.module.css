@@ -2,7 +2,22 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  animation: screenIn 260ms ease-out both;
 }
+
+/* Each screen fades in and rises a little when it opens, so moving between screens is visible
+   (the reduced-motion rule in globals.css turns it off). */
+@keyframes screenIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 
 .back {
   align-self: flex-start;

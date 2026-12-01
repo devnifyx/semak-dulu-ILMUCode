@@ -76,6 +76,7 @@ On submission day (7 Dec) this section becomes `[1.0.0] - 2026-12-07`. Entries d
 - 2026-11-28: A screenshot with no text came back as a normal "no red flags" result, because `ilmu-vision` echoed our own prompt. Added a `NO_TEXT` marker and an echo filter, so it now shows "Gambar tidak dapat dibaca" (125 tests).
 
 ### Changed
+- 2026-12-01: A gentle screen transition: each screen (welcome, form, number check, checking, result) fades in and rises 12 px over 0.26 s when it opens, so moving between screens is visible. Off when the phone asks for reduced motion.
 - 2026-12-01: Clearer "Tanya keluarga" message. "Boleh tolong tengokkan atau telefon saya?" asked family to "look" at a message they can't see, and the bare link under it looked like the suspicious message. It now asks "Boleh telefon saya sekejap? Saya nak tanya dulu sebelum buat apa-apa." and labels the link "SemakDulu (untuk semak mesej penipuan): …" (EN likewise). 303 tests.
 - 2026-12-01: Feedback now has a **Hantar** (Submit) button. Before, every tap on Ya/Tidak or "Ya, penipuan"/"Bukan penipuan" was sent straight away and the thanks appeared at once; now the answers can be changed (the optional scam answer can be tapped again to clear it) and nothing is sent until Hantar, which sends both in one request and then shows the thanks.
 - 2026-11-29: UI & UX refinement (Refined Light-Only Crisp Civic Trust theme):
