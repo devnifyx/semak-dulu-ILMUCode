@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { STATS, VERDICT_TEXT } from "@/lib/i18n";
 import type { DayCount } from "@/lib/stats";
 import type { Lang, Verdict } from "@/lib/types";
@@ -5,7 +8,9 @@ import { ChevronDownIcon, CircleAlertIcon, InfoIcon, TriangleAlertIcon } from ".
 import styles from "./statistik.module.css";
 
 // Stacked columns, one per day (dataviz skill): 2px surface gaps, rounded data-ends, value on the
-// cap, legend with icon + word, hover/focus tooltip, and a table view. Plain HTML/CSS, no library.
+// cap, legend with icon + word, a readout line for the chosen day, and a table view. No library.
+// The readout sits above the scrolling plot instead of a pop-up: the plot scrolls sideways on
+// phones (up to 21 days), and a scroll box clips anything that pops out of it.
 const ORDER: Verdict[] = ["tiada_tanda", "berhati_hati", "bahaya"]; // bottom → top
 const SEGMENT_CLASS: Record<Verdict, string> = {
   bahaya: styles.segBahaya,
@@ -35,6 +40,9 @@ export function DailyChart({ days, lang }: { days: DayCount[]; lang: Lang }) {
   const t = STATS[lang];
   const max = niceMax(Math.max(0, ...days.map((d) => d.total)));
   const label = (v: Verdict) => VERDICT_TEXT[lang][v].label;
+  // Starts on the latest day with checks, so the line is never empty.
+  const [active, setActive] = useState(() => Math.max(0, days.findLastIndex((d) => d.total > 0)));
+  const shown = days[active];
 
   return (
     <figure className={styles.chartFigure}>
@@ -48,6 +56,20 @@ export function DailyChart({ days, lang }: { days: DayCount[]; lang: Lang }) {
         ))}
       </ul>
 
+      {shown && (
+        <p className={styles.readout} aria-live="polite">
+          <strong>
+            {dayLabel(shown.date, lang)} · {t.totalCol} {shown.total}
+          </strong>
+          {[...ORDER].reverse().map((v) => (
+            <span key={v} className={styles.readoutItem}>
+              <span className={`${styles.swatch} ${SEGMENT_CLASS[v]}`} aria-hidden="true" />
+              {label(v)}: {shown[v]}
+            </span>
+          ))}
+        </p>
+      )}
+
       <div className={styles.chartScroll}>
         <div className={styles.plot} role="img" aria-label={t.chartLabel}>
           <div className={styles.grid} aria-hidden="true">
@@ -58,25 +80,20 @@ export function DailyChart({ days, lang }: { days: DayCount[]; lang: Lang }) {
             ))}
           </div>
           <ol className={styles.columns}>
-            {days.map((day) => (
+            {days.map((day, i) => (
               <li
                 key={day.date}
-                className={styles.column}
+                className={i === active ? `${styles.column} ${styles.columnActive}` : styles.column}
                 tabIndex={0}
                 aria-label={`${dayLabel(day.date, lang)}: ${day.total}`}
+                onMouseEnter={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                onClick={() => setActive(i)}
               >
                 <span className={styles.stack} style={{ height: `${(day.total / max) * 100}%` }}>
                   {day.total > 0 && <span className={styles.capValue}>{day.total}</span>}
                   {ORDER.filter((v) => day[v] > 0).map((v) => (
                     <span key={v} className={SEGMENT_CLASS[v]} style={{ flexGrow: day[v] }} />
-                  ))}
-                </span>
-                <span className={styles.tooltip} role="tooltip">
-                  <strong>{dayLabel(day.date, lang)}</strong>
-                  {[...ORDER].reverse().map((v) => (
-                    <span key={v}>
-                      {label(v)}: {day[v]}
-                    </span>
                   ))}
                 </span>
                 <span className={styles.dayLabel}>{dayLabel(day.date, lang)}</span>

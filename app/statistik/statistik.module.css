@@ -369,39 +369,34 @@
   white-space: nowrap;
 }
 
-.tooltip {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1;
-  display: none;
-  flex-direction: column;
-  gap: 2px;
-  min-width: max-content;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--color-ink);
-  color: var(--color-surface);
-  font-size: 15px;
-  pointer-events: none;
-}
-
-.column:first-child .tooltip {
-  left: 0;
-  transform: none;
-}
-
-.column:last-child .tooltip {
-  left: auto;
-  right: 0;
-  transform: none;
-}
-
-/* :focus (not :focus-visible) so a tap on a phone shows the breakdown too */
-.column:hover .tooltip,
-.column:focus .tooltip {
+/* The chosen day's numbers, above the plot (hover, tap or keyboard focus picks the day). */
+.readout {
+  margin: 0;
+  min-height: 52px;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-card-border);
+  font-size: 16px;
+}
+
+.readout strong {
+  margin-right: 4px;
+}
+
+.readoutItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.columnActive {
+  background: rgb(3 105 161 / 0.06);
+  cursor: default;
 }
 
 .tableSummary {

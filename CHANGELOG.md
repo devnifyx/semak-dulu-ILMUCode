@@ -62,6 +62,7 @@ On submission day (7 Dec) this section becomes `[1.0.0] - 2026-12-07`. Entries d
 - 2026-11-28: The "never claims safe" check now covers the AI's tips as well as its explanation, so a tip like "Pautan ini selamat dibuka" falls back to the template (audit #2).
 
 ### Fixed
+- 2026-12-01: The /statistik chart's hover pop-up was cut off at the top, because the chart sits in a sideways-scrolling box (needed on phones, up to 21 days) and a scroll box clips anything that pops out of it. The pop-up is replaced by a line above the chart showing the chosen day's numbers (hover, tap or keyboard picks the day; it starts on the latest day with checks), which also shows the bar's total on top again.
 - 2026-12-01: README said the eval used 57 labelled messages (it is 68) and that the first commit was still to come.
 - 2026-11-29: A slow first read of `official_sites` (3 s timeout) switched the "Bukan laman rasmi" check off for a full minute; in the live eval 46 messages lost it and the run failed. The read now waits up to 8 s, and with no list yet a failure is retried after 5 s (then 10, 20, 40, at most 60). Live eval after the fix: 36 of 37 scams Bahaya, 1 Berhati-hati, 28 of 28 legit Tiada tanda, 0 of 3 injections lowered. 297 tests.
 - 2026-11-29: The "never say safe" check blocked a good AI explanation of a real family message because it repeated "selamat sampai" (arrived safely). "selamat sampai / tiba / pulang / balik" now count like greetings; "Mesej ini selamat, …" is still blocked. Found in the live eval.
