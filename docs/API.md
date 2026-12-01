@@ -215,7 +215,7 @@ Per-IP limits use a hash of the client IP from Vercel's forwarded headers (imple
 
 | Route | Type | Notes |
 |---|---|---|
-| `/` | Page | Check screen and result card |
+| `/` | Page (partial prerender) | Welcome screen, check form, number check and result card. `?skrin=semak` (form), `?skrin=nombor` (number check) and `?skrin=keputusan` (result) give each screen its own address, read on the server so a refresh opens the same screen; a result's address opens the form after a refresh, because the message is never kept. Browser Back/Forward move between screens (`app/_components/screens.ts`) |
 | `/statistik` | Page (partial prerender) | Reads aggregates from the database on the server, cached about a minute (`"use cache"`, `minutes` profile). `?lang=en` for English; `?peranti=1` shows this device's ID for `STATS_EXCLUDED_DEVICE_IDS`. **No public JSON stats endpoint.** |
 | `/sejarah` | Page (client only) | Reads localStorage; no server calls (FR-18, Could) |
-| `/share` | Web Share Target (Android) | Declared in `manifest.webmanifest` with `method: "POST"`, `enctype: "multipart/form-data"`; **handled by the service worker** (`public/sw.js`), which keeps the shared text or screenshot in Cache Storage on the phone and redirects to `/?shared=1`. If the service worker isn't active yet, `app/share/route.ts` answers `303 → /` without reading the body. No server endpoint receives shared content. |
+| `/share` | Web Share Target (Android) | Declared in `manifest.webmanifest` with `method: "POST"`, `enctype: "multipart/form-data"`; **handled by the service worker** (`public/sw.js`), which keeps the shared text or screenshot in Cache Storage on the phone and redirects to `/?shared=1`. If the service worker isn't active yet, `app/share/route.ts` answers `303 → /?skrin=semak` (the check form) without reading the body. No server endpoint receives shared content. |

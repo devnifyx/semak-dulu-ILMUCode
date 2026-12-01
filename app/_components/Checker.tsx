@@ -30,6 +30,7 @@ import { Result } from "./Result";
 import { DEVICE_ID_KEY } from "./storageKeys";
 import { applyDeveloperParam, developerChange, isDeveloperDevice, subscribeDeveloperDevice } from "./developerDevice";
 import { registerServiceWorker, type Shared, takeShared } from "./share";
+import { type Screen, screenOfLocation, screenUrl, type StartScreen } from "./screens";
 
 const MAX_TEXT = 5_000;
 const LANG_KEY = "semakdulu.lang";
@@ -47,6 +48,22 @@ type Phase =
   // tab so a BM/EN switch can check it again in the new language.
   | { kind: "result"; result: CheckResponse; lang: Lang; text: string };
 type FieldProblem = "errEmpty" | "errTooLong";
+type ResultPhase = Extract<Phase, { kind: "result" }>;
+
+// Which address (screens.ts) a phase lives at. "Checking" stays on the form's address.
+function screenOfPhase(phase: Phase): Screen {
+  if (phase.kind === "welcome") return "welcome";
+  if (phase.kind === "number") return "number";
+  if (phase.kind === "result") return "result";
+  return "form";
+}
+
+// Our own history entries carry { semakdulu: true }, so an in-app "Kembali" can simply go back.
+type HistoryState = { semakdulu: true; from?: "welcome" | "idle" } | null;
+function historyState(): HistoryState {
+  const state: unknown = window.history.state;
+  return state && typeof state === "object" && "semakdulu" in state ? (state as HistoryState) : null;
+}
 // A notice above the message box: optional bold title + body.
 // Only plain-text entries (not the step list or the count functions).
 type TextKey = { [K in keyof Strings]: Strings[K] extends string ? K : never }[keyof Strings];
@@ -100,13 +117,19 @@ function deviceId(): string | undefined {
   }
 }
 
-export function Checker() {
+// start: the screen for the address the page was opened at (app/page.tsx reads ?skrin=), so a
+// refresh stays on the same screen.
+export function Checker({ start = "welcome" }: { start?: StartScreen }) {
   const lang = useSyncExternalStore(subscribeLang, readLang, () => "ms" as Lang);
   const developer = useSyncExternalStore(subscribeDeveloperDevice, isDeveloperDevice, () => false);
   // Set when this page was opened with ?pembangun=1 / ?pembangun=0 (shown once on the welcome screen).
   const developerChanged = useSyncExternalStore(subscribeDeveloperDevice, developerChange, () => null);
   const [text, setText] = useState("");
-  const [phase, setPhase] = useState<Phase>({ kind: "welcome" });
+  const [phase, setPhase] = useState<Phase>(() =>
+    start === "form" ? { kind: "idle" } : start === "number" ? { kind: "number", from: "welcome" } : { kind: "welcome" },
+  );
+  // The last result, so the browser's Forward button can show it again after going Back.
+  const lastResult = useRef<ResultPhase | null>(null);
   const [progressStep, setProgressStep] = useState(0);
   const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -157,10 +180,47 @@ export function Checker() {
     registerServiceWorker();
     // ?pembangun=1 / ?pembangun=0: mark or unmark this device as the developer's (developerDevice.ts).
     applyDeveloperParam();
+    // Opened at a result's address (a refresh): the form is shown, so fix the address to match.
+    if (screenOfLocation() === "result") window.history.replaceState(null, "", screenUrl("form"));
     if (new URLSearchParams(window.location.search).get("shared") !== "1") return;
-    window.history.replaceState(null, "", "/");
+    window.history.replaceState(null, "", screenUrl("form"));
     void takeShared().then((shared) => shared && onShared(shared));
   }, []);
+
+  // Browser Back / Forward: show the screen for the new address.
+  const onHistoryMove = useEffectEvent(() => {
+    const screen = screenOfLocation();
+    if (screen === screenOfPhase(phase)) return; // e.g. a "#tanda" jump within the result
+    if (phase.kind === "checking") {
+      abortRef.current?.abort();
+      abortRef.current = null;
+    }
+    if (screen === "result") {
+      if (lastResult.current) setPhase(lastResult.current);
+      else {
+        window.history.replaceState(historyState(), "", screenUrl("form"));
+        setPhase({ kind: "idle" });
+      }
+    } else if (screen === "number") setPhase({ kind: "number", from: historyState()?.from ?? "welcome" });
+    else setPhase({ kind: screen === "form" ? "idle" : "welcome" });
+    window.scrollTo(0, 0);
+  });
+
+  useEffect(() => {
+    const listener = () => onHistoryMove();
+    window.addEventListener("popstate", listener);
+    return () => window.removeEventListener("popstate", listener);
+  }, []);
+
+  // A new screen gets its own history entry (replace: e.g. a language recheck of the same result).
+  function showScreen(screen: Screen, mode: "push" | "replace" = "push", from?: "welcome" | "idle") {
+    const url = screenUrl(screen);
+    const state: HistoryState = { semakdulu: true, ...(from ? { from } : {}) };
+    if (mode === "replace") window.history.replaceState(state, "", url);
+    else if (window.location.pathname + window.location.search !== url || window.location.hash) {
+      window.history.pushState(state, "", url);
+    }
+  }
 
   async function paste() {
     setNotice(null);
@@ -207,7 +267,10 @@ export function Checker() {
         const fresh = (await res.json()) as CheckResponse;
         const result = recheckOf ? { ...fresh, id: recheckOf.id } : fresh;
         const checked = typeof body.text === "string" ? body.text : (result.extractedText ?? "");
-        setPhase({ kind: "result", result, lang: checkLang, text: checked });
+        const shown: ResultPhase = { kind: "result", result, lang: checkLang, text: checked };
+        lastResult.current = shown;
+        setPhase(shown);
+        showScreen("result", recheckOf ? "replace" : "push");
         window.scrollTo(0, 0);
         // The language was switched while this check ran: check again in the new one.
         const now = readLang();
@@ -290,12 +353,26 @@ export function Checker() {
     setNumberError(false);
     setNumberDone(null);
     setPhase({ kind: "number", from });
+    showScreen("number", "push", from);
     window.scrollTo(0, 0);
     setTimeout(() => numberRef.current?.focus(), 0);
   }
 
   function goTo(kind: "welcome" | "idle") {
     setPhase({ kind });
+    showScreen(kind === "idle" ? "form" : "welcome");
+    window.scrollTo(0, 0);
+  }
+
+  // "Kembali": the browser's own Back when the previous entry is ours (keeps history tidy),
+  // otherwise (e.g. opened straight at this address) go to `to` in place.
+  function goBack(to: "welcome" | "idle") {
+    if (historyState()) {
+      window.history.back();
+      return;
+    }
+    setPhase({ kind: to });
+    showScreen(to === "idle" ? "form" : "welcome", "replace");
     window.scrollTo(0, 0);
   }
 
@@ -330,19 +407,15 @@ export function Checker() {
     }
     setFieldProblem(null);
     setNotice(null);
-    if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
     goTo("welcome");
   }
 
   function checkAnother() {
-    setPhase({ kind: "idle" });
     setText("");
     textSource.current = "paste";
     setFieldProblem(null);
     setNotice(null);
-    // Drop a "#tanda"-style jump left by the result summary.
-    if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
-    window.scrollTo(0, 0);
+    goTo("idle");
   }
 
   const numberPanel = (
@@ -485,7 +558,7 @@ export function Checker() {
 
       {phase.kind === "number" && (
         <main className={`${styles.main} ${styles.narrow}`}>
-          <button type="button" className={styles.back} onClick={() => goTo(phase.from)}>
+          <button type="button" className={styles.back} onClick={() => goBack(phase.from)}>
             <ArrowLeftIcon />
             {t.back}
           </button>
@@ -535,7 +608,7 @@ export function Checker() {
         <main className={`${styles.main} ${styles.form}`}>
           {/* Inside the intro so it sits above the title on a phone and at the top of the left column on a computer. */}
           <div className={styles.intro}>
-            <button type="button" className={styles.back} onClick={() => goTo("welcome")}>
+            <button type="button" className={styles.back} onClick={() => goBack("welcome")}>
               <ArrowLeftIcon />
               {t.back}
             </button>
