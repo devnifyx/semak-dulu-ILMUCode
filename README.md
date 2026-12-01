@@ -8,7 +8,7 @@ Built for the **ILMUcode: Jom Bina Hackathon** (YTL AI Labs, 1–8 Dec 2026). Fi
 
 | | |
 |---|---|
-| **Status** | All planned features are built and tested locally (28 Nov 2026). Deploy, first commit and real use from 1 Dec 2026. See [PLAN.md](PLAN.md). |
+| **Status** | All planned features are built and tested locally. Code on GitHub from 1 Dec 2026; deploy and real use next. See [PLAN.md](PLAN.md). |
 | **Live link** | TODO (Vercel `*.vercel.app`, from 1 Dec) |
 | **Demo video** | TODO (Day 7) |
 | **Who it's for, and proof of use** | TODO (Day 7: real numbers from `/statistik` + a quote from the parents; real numbers only) |
@@ -47,7 +47,7 @@ Scam checkers already exist. This is what SemakDulu does that they don't, checke
 | **Link checks** | Safe Browsing, URLhaus and VirusTotal, plus reading the address itself (`@` tricks, look-alike spellings like `rnaybank`, free site builders, hidden redirects), names the brand's real website, and remembers dangerous links for 7 days | Varies; most check numbers or a single link database |
 | **AI** | ILMU, Malaysia's own models, for explanations, screenshot reading and the voice | Often not stated; some use foreign models such as Gemini |
 | **Cost and setup** | Free, no account, no app store: a web app you add to the home screen, with Android "Share to SemakDulu" | Some need an app install or have paid tiers |
-| **Accuracy** | Measured: `npm run eval` on 57 labelled messages, offline and live (see [Accuracy](#accuracy)) | Not always published |
+| **Accuracy** | Measured: `npm run eval` on 68 labelled messages, offline and live (see [Accuracy](#accuracy)) | Not always published |
 
 **Related tools** (each useful in its own way; SemakDulu's number check opens Semak Mule rather than replacing it):
 
