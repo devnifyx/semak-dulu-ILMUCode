@@ -22,3 +22,10 @@
   align-items: center;
   justify-content: center;
 }
+.brandButton {
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}

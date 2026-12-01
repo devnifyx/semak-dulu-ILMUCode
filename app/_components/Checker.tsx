@@ -313,6 +313,20 @@ export function Checker() {
     window.open(POLICE_CHECK_URL, "_blank", "noopener,noreferrer");
   }
 
+  // The logo: back to the welcome screen from anywhere. A check in progress is cancelled, and a
+  // finished result's message is cleared (as "Semak mesej lain" does); text being typed is kept.
+  function goHome() {
+    if (phase.kind === "checking") cancelCheck();
+    if (phase.kind === "result") {
+      setText("");
+      textSource.current = "paste";
+    }
+    setFieldProblem(null);
+    setNotice(null);
+    if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
+    goTo("welcome");
+  }
+
   function checkAnother() {
     setPhase({ kind: "idle" });
     setText("");
@@ -387,7 +401,7 @@ export function Checker() {
   return (
     <div className={styles.page} lang={lang}>
       <header className={styles.header}>
-        <Brand />
+        <Brand onClick={goHome} label={t.homeAria} />
         <div role="group" aria-label={t.bahasa} className={styles.langToggle}>
           {(["ms", "en"] as const).map((code) => (
             <button
