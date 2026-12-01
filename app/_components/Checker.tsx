@@ -1,0 +1,564 @@
+"use client";
+
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { UI } from "@/lib/i18n";
+import { type NumberKind, POLICE_CHECK_URL, readNumber } from "@/lib/numberCheck";
+import type { CheckResponse, Lang } from "@/lib/types";
+import styles from "./Checker.module.css";
+import { Brand } from "./Brand";
+import {
+  BankIcon,
+  CheckIcon,
+  CircleAlertIcon,
+  ClipboardIcon,
+  CopyIcon,
+  ImageIcon,
+  InfoIcon,
+  LockIcon,
+  PhoneIcon,
+  SearchIcon,
+  XIcon,
+} from "./icons";
+import { NotAnImageError, toUploadDataUrl } from "./resizeImage";
+import { IosInstallHint } from "./IosInstallHint";
+import { Result } from "./Result";
+import { DEVICE_ID_KEY } from "./storageKeys";
+import { registerServiceWorker, type Shared, takeShared } from "./share";
+
+const MAX_TEXT = 5_000;
+const LANG_KEY = "semakdulu.lang";
+const LANG_EVENT = "semakdulu-lang";
+
+type Strings = (typeof UI)[Lang];
+type Phase =
+  | { kind: "idle" }
+  | { kind: "checking"; image: boolean }
+  // text: the message that was checked (or the text read from a screenshot), kept only in this
+  // tab so a BM/EN switch can check it again in the new language.
+  | { kind: "result"; result: CheckResponse; lang: Lang; text: string };
+type FieldProblem = "errEmpty" | "errTooLong";
+// A notice above the message box: optional bold title + body.
+// Only plain-text entries (not the step list or the count functions).
+type TextKey = { [K in keyof Strings]: Strings[K] extends string ? K : never }[keyof Strings];
+type Notice = { title?: TextKey; body: TextKey };
+
+const NOTICES = {
+  rateLimited: { body: "errRateLimited" },
+  network: { body: "errNetwork" },
+  server: { body: "errServer" },
+  pasteRefused: { title: "pasteHelpTitle", body: "pasteHelp" },
+  pasteEmpty: { title: "pasteEmptyTitle", body: "pasteEmpty" },
+  imgUnreadable: { title: "imgUnreadableTitle", body: "imgUnreadable" },
+  imgUnavailable: { title: "imgUnavailableTitle", body: "imgUnavailable" },
+  imgNotImage: { title: "imgNotImageTitle", body: "imgNotImage" },
+  shared: { title: "sharedTitle", body: "sharedBody" },
+} satisfies Record<string, Notice>;
+
+// Language choice is kept on this phone (FR-13). useSyncExternalStore keeps the server render
+// ("ms") and the stored choice consistent without a hydration mismatch.
+function readLang(): Lang {
+  try {
+    return localStorage.getItem(LANG_KEY) === "en" ? "en" : "ms";
+  } catch {
+    return "ms";
+  }
+}
+function subscribeLang(onChange: () => void) {
+  window.addEventListener(LANG_EVENT, onChange);
+  return () => window.removeEventListener(LANG_EVENT, onChange);
+}
+function saveLang(lang: Lang) {
+  try {
+    localStorage.setItem(LANG_KEY, lang);
+  } catch {
+    // Private browsing: the choice simply isn't remembered.
+  }
+  window.dispatchEvent(new Event(LANG_EVENT));
+}
+
+// A random ID kept on this phone, used only to count unique devices (stored hashed on the server).
+function deviceId(): string | undefined {
+  try {
+    let id = localStorage.getItem(DEVICE_ID_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(DEVICE_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return undefined;
+  }
+}
+
+export function Checker() {
+  const lang = useSyncExternalStore(subscribeLang, readLang, () => "ms" as Lang);
+  const [text, setText] = useState("");
+  const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  const [progressStep, setProgressStep] = useState(0);
+  const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const checkRef = useRef<HTMLButtonElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const textSource = useRef<"paste" | "share">("paste");
+  // "Ada nombor sahaja?": check a phone or account number without a message.
+  const [numberOpen, setNumberOpen] = useState(false);
+  const [numberInput, setNumberInput] = useState("");
+  const [numberError, setNumberError] = useState(false);
+  const [numberDone, setNumberDone] = useState<{ kind: NumberKind; copied: boolean } | null>(null);
+  const numberRef = useRef<HTMLInputElement>(null);
+  const t = UI[lang];
+
+  useEffect(() => {
+    if (phase.kind !== "checking") return;
+    const t1 = setTimeout(() => setProgressStep(1), 850);
+    const t2 = setTimeout(() => setProgressStep(2), 2_300);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [phase.kind]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  // After a paste, move focus to SEMAK: on a phone this closes the keyboard so the button shows.
+  function focusCheckButton() {
+    setTimeout(() => {
+      checkRef.current?.focus();
+      checkRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 0);
+  }
+
+  // Android "Share → SemakDulu" lands on /?shared=1 (see public/sw.js).
+  const onShared = useEffectEvent((shared: Shared) => {
+    if (shared.kind === "image") return void checkScreenshot(shared.file);
+    textSource.current = "share";
+    setText(shared.text);
+    setNotice(NOTICES.shared);
+    focusCheckButton();
+  });
+
+  useEffect(() => {
+    registerServiceWorker();
+    if (new URLSearchParams(window.location.search).get("shared") !== "1") return;
+    window.history.replaceState(null, "", "/");
+    void takeShared().then((shared) => shared && onShared(shared));
+  }, []);
+
+  async function paste() {
+    setNotice(null);
+    try {
+      const clip = await navigator.clipboard.readText();
+      if (clip.trim()) {
+        textSource.current = "paste";
+        setText(clip);
+        setFieldProblem(null);
+        focusCheckButton();
+        return;
+      }
+      setNotice(NOTICES.pasteEmpty);
+    } catch {
+      // Permission refused or no clipboard API (common on iPhone): show how to paste by hand.
+      setNotice(NOTICES.pasteRefused);
+    }
+    textareaRef.current?.focus();
+  }
+
+  // recheckOf: a language switch on the result screen. The same message is checked again in the
+  // new language (ILMU writes the explanation in one language only) and keeps the first check's
+  // ID, so feedback still attaches to the check that was logged.
+  async function submit(
+    body: Record<string, unknown>,
+    image: boolean,
+    recheckOf?: { id: string; text: string },
+    checkLang: Lang = lang,
+  ) {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setProgressStep(0);
+    setPhase({ kind: "checking", image });
+    try {
+      const res = await fetch("/api/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...body, lang: checkLang, deviceId: deviceId() }),
+        signal: controller.signal,
+      });
+      if (res.ok) {
+        const fresh = (await res.json()) as CheckResponse;
+        const result = recheckOf ? { ...fresh, id: recheckOf.id } : fresh;
+        const checked = typeof body.text === "string" ? body.text : (result.extractedText ?? "");
+        setPhase({ kind: "result", result, lang: checkLang, text: checked });
+        window.scrollTo(0, 0);
+        // The language was switched while this check ran: check again in the new one.
+        const now = readLang();
+        if (now !== checkLang && checked) recheck({ result, text: checked }, now);
+        return;
+      }
+      setPhase({ kind: "idle" });
+      // A failed recheck leaves the message in the box, so SEMAK tries again in one tap.
+      if (recheckOf) setText(recheckOf.text);
+      if (res.status === 429) setNotice(NOTICES.rateLimited);
+      else if (image && res.status === 415) setNotice(NOTICES.imgNotImage);
+      else if (image && (res.status === 413 || res.status === 422)) setNotice(NOTICES.imgUnreadable);
+      else if (image && res.status === 503) setNotice(NOTICES.imgUnavailable);
+      else if (res.status === 413) setFieldProblem("errTooLong");
+      else setNotice(NOTICES.server);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setPhase({ kind: "idle" });
+      if (recheckOf) setText(recheckOf.text);
+      setNotice(NOTICES.network);
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+    }
+  }
+
+  // A result is in one language. Switching BM/EN on the result screen checks the same message
+  // again in the new language (FR-13).
+  function recheck(shown: { result: CheckResponse; text: string }, newLang: Lang) {
+    textSource.current = "paste";
+    void submit({ text: shown.text, source: "paste", recheck: true }, false, { id: shown.result.id, text: shown.text }, newLang);
+  }
+
+  function chooseLang(code: Lang) {
+    saveLang(code);
+    if (phase.kind === "result" && phase.lang !== code && phase.text) recheck(phase, code);
+  }
+
+  function cancelCheck() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setPhase({ kind: "idle" });
+  }
+
+  function clearText() {
+    setText("");
+    setFieldProblem(null);
+    setNotice(null);
+    textSource.current = "paste";
+    textareaRef.current?.focus();
+  }
+
+  function checkText() {
+    const trimmed = text.trim();
+    setNotice(null);
+    if (!trimmed) return setFieldProblem("errEmpty");
+    if (trimmed.length > MAX_TEXT) return setFieldProblem("errTooLong");
+    setFieldProblem(null);
+    void submit({ text: trimmed, source: textSource.current }, false);
+  }
+
+  // Picking a screenshot starts the check straight away (one tap fewer for older users).
+  async function checkScreenshot(file: File | undefined) {
+    if (fileRef.current) fileRef.current.value = ""; // allow choosing the same file again
+    if (!file) return;
+    setNotice(null);
+    setFieldProblem(null);
+    try {
+      const image = await toUploadDataUrl(file);
+      await submit({ image, source: "screenshot" }, true);
+    } catch (err) {
+      setNotice(err instanceof NotAnImageError ? NOTICES.imgNotImage : NOTICES.server);
+    }
+  }
+
+  // Shown live under the box, so the user sees which kind it is before tapping.
+  const detectedNumber = readNumber(numberInput);
+
+  function toggleNumberCheck() {
+    setNumberOpen((open) => !open);
+    setTimeout(() => numberRef.current?.focus(), 0);
+  }
+
+  // Like the result screen's button: the police page has no API, so copy the number and open it.
+  // Nothing is sent to our server.
+  async function checkNumber() {
+    const found = readNumber(numberInput);
+    if (!found) {
+      setNumberError(true);
+      numberRef.current?.focus();
+      return;
+    }
+    setNumberError(false);
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(found.digits);
+      copied = true;
+    } catch {
+      // Clipboard refused: the number is still in the box to type.
+    }
+    setNumberDone({ kind: found.kind, copied });
+    window.open(POLICE_CHECK_URL, "_blank", "noopener,noreferrer");
+  }
+
+  function checkAnother() {
+    setPhase({ kind: "idle" });
+    setText("");
+    textSource.current = "paste";
+    setFieldProblem(null);
+    setNotice(null);
+    // Drop a "#tanda"-style jump left by the result summary.
+    if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
+    window.scrollTo(0, 0);
+  }
+
+  return (
+    <div className={styles.page} lang={lang}>
+      <header className={styles.header}>
+        <Brand />
+        <div role="group" aria-label={t.bahasa} className={styles.langToggle}>
+          {(["ms", "en"] as const).map((code) => (
+            <button
+              key={code}
+              type="button"
+              aria-pressed={lang === code}
+              className={lang === code ? styles.langActive : styles.langButton}
+              onClick={() => chooseLang(code)}
+            >
+              {code === "ms" ? "BM" : "EN"}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {phase.kind === "result" && <Result result={phase.result} lang={phase.lang} message={phase.text} onCheckAnother={checkAnother} />}
+
+      {phase.kind === "checking" && (
+        <main className={styles.checking} role="status" aria-live="polite">
+          <div className={styles.checkingCard}>
+            <span className={styles.spinner} aria-hidden="true" />
+            <h1 className={styles.title}>{phase.image ? t.checkingImage : t.checking}</h1>
+            <p className={styles.muted}>{t.wait}</p>
+            <ol className={styles.progressSteps}>
+              {[phase.image ? t.stepReadingImg : t.stepReadingText, t.stepCheckingLinks, t.stepWritingExplain].map((label, i) => {
+                const state = i < progressStep ? "done" : i === progressStep ? "active" : "pending";
+                return (
+                  <li key={label} className={styles[`progress_${state}`]}>
+                    <span className={styles.progressDot} aria-hidden="true">
+                      {state === "done" ? <CheckIcon size={16} /> : i + 1}
+                    </span>
+                    <span>{label}</span>
+                  </li>
+                );
+              })}
+            </ol>
+            <button type="button" className={styles.cancelButton} onClick={cancelCheck}>
+              <XIcon size={20} />
+              {t.cancel}
+            </button>
+          </div>
+        </main>
+      )}
+
+      {phase.kind === "idle" && (
+        <main className={styles.main}>
+          <div className={styles.intro}>
+            <h1 className={styles.title}>{t.h1}</h1>
+            <section className={styles.howTo} aria-labelledby="cara-guna">
+              <h2 id="cara-guna" className={styles.howToTitle}>
+                {t.howTo}
+              </h2>
+              <ol className={styles.steps}>
+                {t.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </section>
+          </div>
+
+          {notice && (
+            <div id="notis" role="alert" className={styles.notice}>
+              <InfoIcon size={28} />
+              <p>
+                {notice.title && (
+                  <>
+                    <strong>{t[notice.title]}</strong>
+                    <br />
+                  </>
+                )}
+                {t[notice.body]}
+              </p>
+            </div>
+          )}
+
+          <div className={styles.inputCard}>
+            {/* Paste comes first: copy in WhatsApp → Tampal → SEMAK, top to bottom (steps above). */}
+            <button type="button" className={styles.paste} onClick={paste}>
+              <ClipboardIcon size={26} />
+              {t.paste}
+            </button>
+
+            <div className={styles.field}>
+              <div className={styles.fieldHeader}>
+                <label htmlFor="mesej" className={styles.label}>
+                  {t.label}
+                </label>
+                {text.length > 0 && (
+                  <button type="button" className={styles.clearButton} onClick={clearText} aria-label={t.clearAria}>
+                    <XIcon size={18} />
+                    {t.clear}
+                  </button>
+                )}
+              </div>
+              <textarea
+                id="mesej"
+                ref={textareaRef}
+                className={fieldProblem || text.trim().length > MAX_TEXT ? styles.textareaInvalid : styles.textarea}
+                placeholder={t.placeholder}
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  if (fieldProblem) setFieldProblem(null);
+                }}
+                onPaste={() => {
+                  // Long-press → Paste (the usual iPhone route): clear help and show SEMAK.
+                  textSource.current = "paste";
+                  setNotice(null);
+                  setFieldProblem(null);
+                  focusCheckButton();
+                }}
+                aria-invalid={fieldProblem ? true : undefined}
+                aria-describedby={fieldProblem ? "ralat-mesej" : notice ? "notis" : undefined}
+              />
+              {text.length > 0 && (
+                <div className={styles.fieldMeta}>
+                  {text.trim().length > 0 && text.trim().length <= MAX_TEXT ? (
+                    <span className={styles.readyCue}>
+                      <CheckIcon size={18} />
+                      {t.readyToCheck}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <span className={text.trim().length > MAX_TEXT ? styles.countOver : styles.count}>
+                    {t.charCount(text.length, MAX_TEXT)}
+                  </span>
+                </div>
+              )}
+              {fieldProblem && (
+                <p id="ralat-mesej" role="alert" className={styles.fieldError}>
+                  <CircleAlertIcon />
+                  {t[fieldProblem]}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <button
+            ref={checkRef}
+            type="button"
+            className={text.trim().length > 0 ? `${styles.primary} ${styles.primaryReady}` : styles.primary}
+            onClick={checkText}
+          >
+            <SearchIcon size={28} />
+            {t.check}
+          </button>
+
+          <p className={styles.or} aria-hidden="true">
+            {t.or}
+          </p>
+
+          <button type="button" className={styles.secondary} onClick={() => fileRef.current?.click()}>
+            <ImageIcon size={26} />
+            <span className={styles.secondaryLabels}>
+              <span>{t.upload}</span>
+              <span className={styles.secondaryHint}>{t.uploadHint}</span>
+            </span>
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => void checkScreenshot(e.target.files?.[0])}
+          />
+
+          <button
+            type="button"
+            className={styles.numberLink}
+            aria-expanded={numberOpen}
+            aria-controls="semak-nombor"
+            onClick={toggleNumberCheck}
+          >
+            <PhoneIcon size={22} />
+            {t.numberLink}
+          </button>
+          {numberOpen && (
+            <div id="semak-nombor" className={styles.inputCard}>
+              <div className={styles.field}>
+                <label htmlFor="nombor" className={styles.label}>
+                  {t.numberLabel}
+                </label>
+                <input
+                  id="nombor"
+                  ref={numberRef}
+                  className={numberError ? styles.numberInputInvalid : styles.numberInput}
+                  type="text"
+                  inputMode="tel"
+                  autoComplete="off"
+                  placeholder={t.numberPlaceholder}
+                  value={numberInput}
+                  onChange={(e) => {
+                    setNumberInput(e.target.value);
+                    setNumberError(false);
+                    setNumberDone(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void checkNumber();
+                  }}
+                  aria-invalid={numberError ? true : undefined}
+                  aria-describedby={
+                    numberError ? "ralat-nombor" : [detectedNumber && "jenis-nombor", numberDone && "nota-nombor"].filter(Boolean).join(" ") || undefined
+                  }
+                />
+                {detectedNumber && !numberError && (
+                  <p id="jenis-nombor" className={styles.numberKind}>
+                    {detectedNumber.kind === "phone" ? <PhoneIcon size={20} /> : <BankIcon size={20} />}
+                    {detectedNumber.kind === "phone" ? t.kindPhone : t.kindAccount}
+                  </p>
+                )}
+                {numberError && (
+                  <p id="ralat-nombor" role="alert" className={styles.fieldError}>
+                    <CircleAlertIcon />
+                    {t.numberError}
+                  </p>
+                )}
+              </div>
+              <button type="button" className={styles.secondary} onClick={() => void checkNumber()}>
+                <CopyIcon size={24} />
+                {t.numberCheck}
+              </button>
+              {/* Empty until the button is tapped; kept in place so screen readers announce the note. */}
+              <p id="nota-nombor" className={numberDone?.copied ? styles.numberNoteDone : styles.numberNote} role="status">
+                {numberDone?.copied && <CheckIcon size={18} />}
+                {numberDone &&
+                  `${numberDone.copied ? `${t.copied} ` : ""}${numberDone.kind === "account" ? t.pickAccount : t.pickPhone}`}
+              </p>
+            </div>
+          )}
+
+          <p className={styles.privacy}>
+            <LockIcon size={20} />
+            {t.privacy}
+          </p>
+
+          <IosInstallHint t={t} />
+        </main>
+      )}
+
+      <footer className={styles.footer}>
+        {/* The result screen already ends with this advice (its disclaimer); don't say it twice. */}
+        {phase.kind !== "result" && (
+          <>
+            {t.footer} <strong>997</strong>.
+            <br />
+          </>
+        )}
+        <a href={`/statistik${lang === "en" ? "?lang=en" : ""}`}>{t.statsLink}</a>
+      </footer>
+    </div>
+  );
+}

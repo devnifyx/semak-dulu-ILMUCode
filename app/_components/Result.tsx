@@ -1,0 +1,278 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { UI, VERDICT_TEXT } from "@/lib/i18n";
+import { markSegments } from "@/lib/highlight";
+import { POLICE_CHECK_URL } from "@/lib/numberCheck";
+import { LINK_SIGNAL_BY_ID } from "@/lib/links/signals";
+import type { CheckResponse, Lang, Verdict } from "@/lib/types";
+import { Feedback } from "./Feedback";
+import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  BankIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CircleAlertIcon,
+  CopyIcon,
+  InfoIcon,
+  PhoneIcon,
+  TriangleAlertIcon,
+} from "./icons";
+import styles from "./Result.module.css";
+import { ListenButton, ShareButton } from "./ResultActions";
+
+
+const BANNER: Record<Verdict, string> = {
+  bahaya: styles.bannerBahaya,
+  berhati_hati: styles.bannerBerhati,
+  tiada_tanda: styles.bannerTiada,
+};
+
+// Colour + icon + word, never colour alone (FR-02). Grey, not green, for "no red flags".
+function VerdictIcon({ verdict }: { verdict: Verdict }) {
+  if (verdict === "bahaya") return <TriangleAlertIcon size={52} />;
+  if (verdict === "berhati_hati") return <CircleAlertIcon size={52} />;
+  return <InfoIcon size={52} />;
+}
+
+export function Result({
+  result,
+  lang,
+  message,
+  onCheckAnother,
+}: {
+  result: CheckResponse;
+  lang: Lang;
+  // The message that was checked (or the text read from the screenshot), kept only in this tab.
+  message: string;
+  onCheckAnother: () => void;
+}) {
+  const t = UI[lang];
+  const v = VERDICT_TEXT[lang][result.verdict];
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
+  // The words that set off a rule, plus any flagged link, marked in the user's own message.
+  const segments = markSegments(message, [
+    ...(result.highlights ?? []),
+    ...result.links.filter((l) => l.flags.length > 0).map((l) => l.url),
+  ]);
+  const hasMarks = segments.some((s) => s.marked);
+  const numbers = [
+    ...result.accounts.map((n) => ({ ...n, kind: "account" as const })),
+    ...result.phones.map((n) => ({ ...n, kind: "phone" as const })),
+  ];
+
+  // What was found, at a glance: the result runs to several screens. Each item jumps to its section.
+  const summary = [
+    { href: "#tanda", count: result.reasons.length, label: t.summarySigns(result.reasons.length) },
+    { href: "#pautan", count: result.links.length, label: t.summaryLinks(result.links.length) },
+    { href: "#nombor", count: numbers.length, label: t.summaryNumbers(numbers.length) },
+  ].filter((item) => item.count > 0);
+
+  // Move focus to the verdict so screen readers announce it straight away.
+  useEffect(() => headingRef.current?.focus(), []);
+
+  // The police page has no API and asks for a typed picture code: copy the number for the user,
+  // then open the page so they can paste it in.
+  async function openNumberCheck(raw: string) {
+    try {
+      await navigator.clipboard.writeText(raw);
+      setCopiedNumber(raw);
+    } catch {
+      // Clipboard refused: the number is still on screen to type.
+    }
+    window.open(POLICE_CHECK_URL, "_blank", "noopener,noreferrer");
+  }
+
+  return (
+    <main className={styles.result} lang={lang}>
+      <button type="button" className={styles.back} onClick={onCheckAnother}>
+        <ArrowLeftIcon />
+        {t.again}
+      </button>
+
+      <section className={BANNER[result.verdict]} aria-labelledby="keputusan">
+        <div className={styles.bannerTop}>
+          <VerdictIcon verdict={result.verdict} />
+          <h1 id="keputusan" ref={headingRef} tabIndex={-1} className={styles.verdict}>
+            {v.label}
+          </h1>
+        </div>
+        <p className={styles.verdictSub}>{v.sub}</p>
+      </section>
+
+      {summary.length > 0 && (
+        <nav aria-label={t.summaryLabel} className={styles.summary}>
+          {summary.map(({ href, label }) => (
+            <a key={href} href={href} className={styles.summaryItem}>
+              {label}
+              <ArrowDownIcon size={16} />
+            </a>
+          ))}
+        </nav>
+      )}
+
+      <div className={styles.quickActions}>
+        <ListenButton result={result} lang={lang} t={t} />
+        <ShareButton result={result} lang={lang} t={t} />
+      </div>
+
+      <section className={styles.card}>
+        <h2 className={styles.h2}>{t.whatHappening}</h2>
+        <p className={styles.text}>{result.explanation}</p>
+      </section>
+
+      {result.tips.length > 0 && (
+        <section className={styles.card}>
+          <h2 className={styles.h2}>{t.whatToDo}</h2>
+          <ol className={styles.tips}>
+            {result.tips.map((tip) => (
+              <li key={tip}>{tip}</li>
+            ))}
+          </ol>
+          {result.verdict === "bahaya" && (
+            <div className={styles.callWrap}>
+              <a href="tel:997" className={styles.call}>
+                <PhoneIcon />
+                {t.callNsrc}
+              </a>
+              <p className={styles.note}>{t.nsrcHelp}</p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {result.reasons.length > 0 && (
+        <section id="tanda" className={styles.section}>
+          <h2 className={styles.h2}>{t.signsFound}</h2>
+          {hasMarks && (
+            <figure className={styles.markedFigure}>
+              {/* The user's own message, as plain text: links in it are never clickable. */}
+              <blockquote className={styles.marked} lang="ms">
+                {segments.map((s, i) =>
+                  s.marked ? (
+                    <mark key={i} className={result.verdict === "bahaya" ? styles.mark : styles.markBerhati}>
+                      {s.text}
+                    </mark>
+                  ) : (
+                    <span key={i}>{s.text}</span>
+                  ),
+                )}
+              </blockquote>
+              <figcaption className={styles.note}>{t.markedNote}</figcaption>
+            </figure>
+          )}
+          <ul className={styles.reasons}>
+            {result.reasons.map((reason) => (
+              <li key={reason.ruleId} className={styles.reason}>
+                <span className={result.verdict === "bahaya" ? styles.reasonIcon : styles.reasonIconBerhati}>
+                  <VerdictIcon verdict={result.verdict === "tiada_tanda" ? "berhati_hati" : result.verdict} />
+                </span>
+                <div>
+                  <strong>{reason.title}</strong>
+                  <br />
+                  <span className={styles.muted}>{reason.detail}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {result.links.length > 0 && (
+        <section id="pautan" className={styles.card}>
+          <h2 className={styles.h2Small}>{t.linksH}</h2>
+          <p className={styles.linksWarn}>{t.linksWarn}</p>
+          {/* Shown as plain text, never as links (SECURITY.md §6.3). */}
+          {result.links.map((link) => (
+            <div key={link.url} className={styles.link}>
+              <div className={styles.linkBox}>{link.url}</div>
+              {link.finalUrl && (
+                <p className={styles.linkFinal}>
+                  {t.finalUrl}
+                  <span className={styles.linkBox}>{link.finalUrl}</span>
+                </p>
+              )}
+              {link.flags.length > 0 && (
+                <div className={styles.chips}>
+                  {link.flags.map((flag) => {
+                    const signal = LINK_SIGNAL_BY_ID.get(flag);
+                    return signal ? (
+                      <span key={flag} className={result.verdict === "bahaya" ? styles.chip : styles.chipBerhati}>
+                        {signal.chip[lang]}
+                      </span>
+                    ) : null;
+                  })}
+                </div>
+              )}
+              {link.official && (
+                <p className={styles.official}>
+                  {t.officialSite(link.official.name)} <strong>{link.official.site}</strong>
+                </p>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {numbers.length > 0 && (
+        <section id="nombor" className={styles.card}>
+          <h2 className={styles.h2Small}>{t.numbersH}</h2>
+          <p className={styles.text}>{t.numbersDesc}</p>
+          {numbers.map((number) => {
+            const isCopied = copiedNumber === number.raw;
+            return (
+              <div key={number.raw} className={styles.accountBlock}>
+                <div className={styles.account}>
+                  {number.kind === "account" ? <BankIcon size={26} /> : <PhoneIcon size={26} />}
+                  <span>{number.masked}</span>
+                </div>
+                {/* The number is shown just above; the label names it for screen readers. */}
+                <button
+                  type="button"
+                  className={styles.numberCheck}
+                  onClick={() => void openNumberCheck(number.raw)}
+                  aria-label={numbers.length === 1 ? undefined : t.numberCheckFor(number.masked)}
+                >
+                  <CopyIcon size={22} />
+                  {t.numberCheck}
+                </button>
+                <p className={isCopied ? styles.noteSuccess : styles.note} role="status">
+                  {isCopied && <CheckIcon size={18} />}
+                  {isCopied ? t.copied : t.numberWillCopy} {number.kind === "account" ? t.pickAccount : t.pickPhone}
+                </p>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {result.extractedText && !hasMarks && (
+        <details className={styles.details}>
+          <summary className={styles.detailsSummary}>
+            <span>{t.extractedH}</span>
+            <ChevronDownIcon size={22} />
+          </summary>
+          {/* The user's own message: keep its original language for screen readers. */}
+          <p className={styles.extracted} lang="ms">
+            {result.extractedText}
+          </p>
+        </details>
+      )}
+
+      <Feedback checkId={result.id} t={t} />
+
+      <aside className={styles.disclaimer}>
+        <InfoIcon />
+        <p>
+          {t.disclaimer} <strong>997</strong>.
+        </p>
+      </aside>
+
+      <button type="button" className={styles.again} onClick={onCheckAnother}>
+        {t.again}
+      </button>
+    </main>
+  );
+}

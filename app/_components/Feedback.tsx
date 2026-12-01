@@ -1,0 +1,80 @@
+"use client";
+
+import { useState } from "react";
+import type { UI } from "@/lib/i18n";
+import { CheckIcon, ThumbsDownIcon, ThumbsUpIcon } from "./icons";
+import styles from "./Result.module.css";
+
+// FR-15: "Was this helpful?" then an optional "Was it really a scam?" (accuracy evidence for
+// /statistik and the eval). Feedback is best-effort: the user always sees thanks.
+type Answer = boolean | null;
+
+async function send(checkId: string, body: { helpful?: boolean; actuallyScam?: boolean }) {
+  try {
+    await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ checkId, ...body }),
+    });
+  } catch {
+    // Offline or blocked: feedback is optional, so we don't bother the user.
+  }
+}
+
+function Choice({
+  label,
+  icon,
+  pressed,
+  onClick,
+}: {
+  label: string;
+  icon?: React.ReactNode;
+  pressed: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" aria-pressed={pressed} className={pressed ? styles.choiceOn : styles.choice} onClick={onClick}>
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+export function Feedback({ checkId, t }: { checkId: string; t: (typeof UI)["ms" | "en"] }) {
+  const [helpful, setHelpful] = useState<Answer>(null);
+  const [scam, setScam] = useState<Answer>(null);
+
+  function answerHelpful(value: boolean) {
+    setHelpful(value);
+    void send(checkId, { helpful: value });
+  }
+  function answerScam(value: boolean) {
+    setScam(value);
+    void send(checkId, { actuallyScam: value });
+  }
+
+  return (
+    <section className={styles.card} aria-labelledby="maklum-balas">
+      <h2 id="maklum-balas" className={styles.h2Small}>
+        {t.feedbackH}
+      </h2>
+      <div className={styles.choices}>
+        <Choice label={t.yes} icon={<ThumbsUpIcon size={22} />} pressed={helpful === true} onClick={() => answerHelpful(true)} />
+        <Choice label={t.no} icon={<ThumbsDownIcon size={22} />} pressed={helpful === false} onClick={() => answerHelpful(false)} />
+      </div>
+      {helpful !== null && (
+        <>
+          <p className={styles.text}>{t.scamQ}</p>
+          <div className={styles.choices}>
+            <Choice label={t.scamYes} pressed={scam === true} onClick={() => answerScam(true)} />
+            <Choice label={t.scamNo} pressed={scam === false} onClick={() => answerScam(false)} />
+          </div>
+          <p className={styles.noteSuccess} role="status">
+            <CheckIcon size={18} />
+            {t.thanks}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
