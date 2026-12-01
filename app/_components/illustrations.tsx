@@ -3,7 +3,7 @@
 
 export function HeroIllustration() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 300 220" style={{ width: "100%", maxWidth: 300, height: "auto" }}>
+    <svg aria-hidden="true" viewBox="0 0 300 220" style={{ width: "100%", height: "auto" }}>
       <defs>
         <linearGradient id="hero-phone" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#3b93e3" />

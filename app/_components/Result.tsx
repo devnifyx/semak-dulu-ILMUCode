@@ -78,6 +78,9 @@ export function Result({
     ...result.links.filter((l) => l.flags.length > 0).map((l) => l.url),
   ]);
   const hasMarks = segments.some((s) => s.marked);
+  const showExtracted = Boolean(result.extractedText) && !hasMarks;
+  // Anything for the right-hand column on a computer? If not, the result stays one narrower column.
+  const hasSide = result.reasons.length > 0 || result.links.length > 0 || showExtracted;
   const numbers = [
     ...result.accounts.map((n) => ({ ...n, kind: "account" as const })),
     ...result.phones.map((n) => ({ ...n, kind: "phone" as const })),
@@ -106,7 +109,7 @@ export function Result({
   }
 
   return (
-    <main className={`${styles.result} ${TONE[result.verdict]}`} lang={lang}>
+    <main className={`${styles.result} ${TONE[result.verdict]} ${hasSide ? "" : styles.resultNarrow}`} lang={lang}>
       <button type="button" className={styles.back} onClick={onCheckAnother}>
         <ArrowLeftIcon />
         {t.again}
@@ -138,172 +141,183 @@ export function Result({
         <ShareButton result={result} lang={lang} t={t} />
       </div>
 
-      <section className={styles.card}>
-        <CardHead icon={<MessageIcon size={22} />}>{t.whatHappening}</CardHead>
-        <p className={styles.text}>{result.explanation}</p>
-      </section>
+      {/* Phones: one column in reading order (the o1–o9 classes). Computers: explanation and
+          advice on the left, warning signs and links on the right. */}
+      <div className={hasSide ? styles.columns : styles.columnsSingle}>
+        <div className={styles.colMain}>
+          <section className={`${styles.card} ${styles.o1}`}>
+            <CardHead icon={<MessageIcon size={22} />}>{t.whatHappening}</CardHead>
+            <p className={styles.text}>{result.explanation}</p>
+          </section>
 
-      {result.tips.length > 0 && (
-        <section className={styles.card}>
-          <CardHead icon={<ListCheckIcon size={22} />}>{t.whatToDo}</CardHead>
-          <ol className={styles.tips}>
-            {result.tips.map((tip) => (
-              <li key={tip}>
-                <span className={styles.tick}>
-                  <CheckIcon size={20} />
-                </span>
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ol>
-          {result.verdict === "bahaya" && (
-            <div className={styles.callWrap}>
-              <a href="tel:997" className={styles.call}>
-                <PhoneIcon />
-                {t.callNsrc}
-              </a>
-              <p className={styles.note}>{t.nsrcHelp}</p>
-            </div>
+          {result.tips.length > 0 && (
+            <section className={`${styles.card} ${styles.o2}`}>
+              <CardHead icon={<ListCheckIcon size={22} />}>{t.whatToDo}</CardHead>
+              <ol className={styles.tips}>
+                {result.tips.map((tip) => (
+                  <li key={tip}>
+                    <span className={styles.tick}>
+                      <CheckIcon size={20} />
+                    </span>
+                    <span>{tip}</span>
+                  </li>
+                ))}
+              </ol>
+              {result.verdict === "bahaya" && (
+                <div className={styles.callWrap}>
+                  <a href="tel:997" className={styles.call}>
+                    <PhoneIcon />
+                    {t.callNsrc}
+                  </a>
+                  <p className={styles.note}>{t.nsrcHelp}</p>
+                </div>
+              )}
+            </section>
           )}
-        </section>
-      )}
 
-      {result.reasons.length > 0 && (
-        <section id="tanda" className={styles.section}>
-          <CardHead icon={<TriangleAlertIcon size={22} />}>{t.signsFound}</CardHead>
-          {hasMarks && (
-            <figure className={styles.markedFigure}>
-              {/* The user's own message, as plain text: links in it are never clickable. */}
-              <blockquote className={styles.marked} lang="ms">
-                {segments.map((s, i) =>
-                  s.marked ? (
-                    <mark key={i} className={result.verdict === "bahaya" ? styles.mark : styles.markBerhati}>
-                      {s.text}
-                    </mark>
-                  ) : (
-                    <span key={i}>{s.text}</span>
-                  ),
+          {numbers.length > 0 && (
+            <section id="nombor" className={`${styles.card} ${styles.o5}`}>
+              <CardHead icon={<PhoneIcon size={22} />}>{t.numbersH}</CardHead>
+              <p className={styles.text}>{t.numbersDesc}</p>
+              {numbers.map((number) => {
+                const isCopied = copiedNumber === number.raw;
+                return (
+                  <div key={number.raw} className={styles.accountBlock}>
+                    <div className={styles.account}>
+                      {number.kind === "account" ? <BankIcon size={26} /> : <PhoneIcon size={26} />}
+                      <span>{number.masked}</span>
+                    </div>
+                    {/* The number is shown just above; the label names it for screen readers. */}
+                    <button
+                      type="button"
+                      className={styles.numberCheck}
+                      onClick={() => void openNumberCheck(number.raw)}
+                      aria-label={numbers.length === 1 ? undefined : t.numberCheckFor(number.masked)}
+                    >
+                      <CopyIcon size={22} />
+                      {t.numberCheck}
+                    </button>
+                    <p className={isCopied ? styles.noteSuccess : styles.note} role="status">
+                      {isCopied && <CheckIcon size={18} />}
+                      {isCopied ? t.copied : t.numberWillCopy} {number.kind === "account" ? t.pickAccount : t.pickPhone}
+                    </p>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
+          <div className={styles.o7}>
+            <Feedback checkId={result.id} t={t} />
+          </div>
+        </div>
+        {hasSide && (
+          <div className={styles.colSide}>
+            {result.reasons.length > 0 && (
+              <section id="tanda" className={`${styles.section} ${styles.o3}`}>
+                <CardHead icon={<TriangleAlertIcon size={22} />}>{t.signsFound}</CardHead>
+                {hasMarks && (
+                  <figure className={styles.markedFigure}>
+                    {/* The user's own message, as plain text: links in it are never clickable. */}
+                    <blockquote className={styles.marked} lang="ms">
+                      {segments.map((s, i) =>
+                        s.marked ? (
+                          <mark key={i} className={result.verdict === "bahaya" ? styles.mark : styles.markBerhati}>
+                            {s.text}
+                          </mark>
+                        ) : (
+                          <span key={i}>{s.text}</span>
+                        ),
+                      )}
+                    </blockquote>
+                    <figcaption className={styles.note}>{t.markedNote}</figcaption>
+                  </figure>
                 )}
-              </blockquote>
-              <figcaption className={styles.note}>{t.markedNote}</figcaption>
-            </figure>
-          )}
-          <ul className={styles.reasons}>
-            {result.reasons.map((reason) => (
-              <li key={reason.ruleId} className={result.verdict === "bahaya" ? styles.reason : styles.reasonBerhati}>
-                <span className={result.verdict === "bahaya" ? styles.reasonIcon : styles.reasonIconBerhati}>
-                  <VerdictIcon verdict={result.verdict === "tiada_tanda" ? "berhati_hati" : result.verdict} />
-                </span>
-                <div>
-                  <strong>{reason.title}</strong>
-                  <br />
-                  <span className={styles.muted}>{reason.detail}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {result.links.length > 0 && (
-        <section id="pautan" className={styles.card}>
-          <CardHead icon={<LinkIcon size={22} />}>{t.linksH}</CardHead>
-          <p className={styles.linksWarn}>{t.linksWarn}</p>
-          {/* Shown as plain text, never as links (SECURITY.md §6.3). */}
-          {result.links.map((link) => (
-            <div key={link.url} className={styles.link}>
-              <div className={styles.linkRow}>
-                <LinkIcon size={20} />
-                <span className={styles.linkText}>{link.url}</span>
-              </div>
-              {link.finalUrl && (
-                <p className={styles.linkFinal}>
-                  {t.finalUrl}
-                  <span className={styles.linkBox}>{link.finalUrl}</span>
-                </p>
-              )}
-              {link.flags.length > 0 && (
-                <div className={styles.chips}>
-                  {link.flags.map((flag) => {
-                    const signal = LINK_SIGNAL_BY_ID.get(flag);
-                    return signal ? (
-                      <span key={flag} className={result.verdict === "bahaya" ? styles.chip : styles.chipBerhati}>
-                        {signal.chip[lang]}
+                <ul className={styles.reasons}>
+                  {result.reasons.map((reason) => (
+                    <li key={reason.ruleId} className={result.verdict === "bahaya" ? styles.reason : styles.reasonBerhati}>
+                      <span className={result.verdict === "bahaya" ? styles.reasonIcon : styles.reasonIconBerhati}>
+                        <VerdictIcon verdict={result.verdict === "tiada_tanda" ? "berhati_hati" : result.verdict} />
                       </span>
-                    ) : null;
-                  })}
-                </div>
-              )}
-              {link.official && (
-                <p className={styles.official}>
-                  <GlobeIcon size={22} />
-                  <span>
-                    {t.officialSite(link.official.name)}
-                    <br />
-                    <strong>{link.official.site}</strong>
-                  </span>
+                      <div>
+                        <strong>{reason.title}</strong>
+                        <br />
+                        <span className={styles.muted}>{reason.detail}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {result.links.length > 0 && (
+              <section id="pautan" className={`${styles.card} ${styles.o4}`}>
+                <CardHead icon={<LinkIcon size={22} />}>{t.linksH}</CardHead>
+                <p className={styles.linksWarn}>{t.linksWarn}</p>
+                {/* Shown as plain text, never as links (SECURITY.md §6.3). */}
+                {result.links.map((link) => (
+                  <div key={link.url} className={styles.link}>
+                    <div className={styles.linkRow}>
+                      <LinkIcon size={20} />
+                      <span className={styles.linkText}>{link.url}</span>
+                    </div>
+                    {link.finalUrl && (
+                      <p className={styles.linkFinal}>
+                        {t.finalUrl}
+                        <span className={styles.linkBox}>{link.finalUrl}</span>
+                      </p>
+                    )}
+                    {link.flags.length > 0 && (
+                      <div className={styles.chips}>
+                        {link.flags.map((flag) => {
+                          const signal = LINK_SIGNAL_BY_ID.get(flag);
+                          return signal ? (
+                            <span key={flag} className={result.verdict === "bahaya" ? styles.chip : styles.chipBerhati}>
+                              {signal.chip[lang]}
+                            </span>
+                          ) : null;
+                        })}
+                      </div>
+                    )}
+                    {link.official && (
+                      <p className={styles.official}>
+                        <GlobeIcon size={22} />
+                        <span>
+                          {t.officialSite(link.official.name)}
+                          <br />
+                          <strong>{link.official.site}</strong>
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {showExtracted && (
+              <details className={`${styles.details} ${styles.o6}`}>
+                <summary className={styles.detailsSummary}>
+                  <span>{t.extractedH}</span>
+                  <ChevronDownIcon size={22} />
+                </summary>
+                {/* The user's own message: keep its original language for screen readers. */}
+                <p className={styles.extracted} lang="ms">
+                  {result.extractedText}
                 </p>
-              )}
-            </div>
-          ))}
-        </section>
-      )}
+              </details>
+            )}
+          </div>
+        )}
+      </div>
 
-      {numbers.length > 0 && (
-        <section id="nombor" className={styles.card}>
-          <CardHead icon={<PhoneIcon size={22} />}>{t.numbersH}</CardHead>
-          <p className={styles.text}>{t.numbersDesc}</p>
-          {numbers.map((number) => {
-            const isCopied = copiedNumber === number.raw;
-            return (
-              <div key={number.raw} className={styles.accountBlock}>
-                <div className={styles.account}>
-                  {number.kind === "account" ? <BankIcon size={26} /> : <PhoneIcon size={26} />}
-                  <span>{number.masked}</span>
-                </div>
-                {/* The number is shown just above; the label names it for screen readers. */}
-                <button
-                  type="button"
-                  className={styles.numberCheck}
-                  onClick={() => void openNumberCheck(number.raw)}
-                  aria-label={numbers.length === 1 ? undefined : t.numberCheckFor(number.masked)}
-                >
-                  <CopyIcon size={22} />
-                  {t.numberCheck}
-                </button>
-                <p className={isCopied ? styles.noteSuccess : styles.note} role="status">
-                  {isCopied && <CheckIcon size={18} />}
-                  {isCopied ? t.copied : t.numberWillCopy} {number.kind === "account" ? t.pickAccount : t.pickPhone}
-                </p>
-              </div>
-            );
-          })}
-        </section>
-      )}
-
-      {result.extractedText && !hasMarks && (
-        <details className={styles.details}>
-          <summary className={styles.detailsSummary}>
-            <span>{t.extractedH}</span>
-            <ChevronDownIcon size={22} />
-          </summary>
-          {/* The user's own message: keep its original language for screen readers. */}
-          <p className={styles.extracted} lang="ms">
-            {result.extractedText}
-          </p>
-        </details>
-      )}
-
-      <Feedback checkId={result.id} t={t} />
-
-      <aside className={styles.disclaimer}>
+      <aside className={`${styles.disclaimer} ${styles.o8}`}>
         <InfoIcon />
         <p>
           {t.disclaimer} <strong>997</strong>.
         </p>
       </aside>
 
-      <button type="button" className={styles.again} onClick={onCheckAnother}>
+      <button type="button" className={`${styles.again} ${styles.o9}`} onClick={onCheckAnother}>
         {t.again}
       </button>
     </main>

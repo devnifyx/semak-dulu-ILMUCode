@@ -628,3 +628,59 @@
 .again:hover {
   background: var(--gradient-primary-hover);
 }
+
+/* --- Layout on wider screens ---------------------------------------------------------------
+   Phones: the column wrappers vanish (display: contents) and the o1–o9 order keeps the reading
+   order: explanation, tips, signs, links, numbers, screenshot text, feedback, disclaimer, again. */
+.columns,
+.columnsSingle,
+.colMain,
+.colSide {
+  display: contents;
+}
+
+.o1 { order: 1; }
+.o2 { order: 2; }
+.o3 { order: 3; }
+.o4 { order: 4; }
+.o5 { order: 5; }
+.o6 { order: 6; }
+.o7 { order: 7; }
+.o8 { order: 8; }
+.o9 { order: 9; }
+
+@media (min-width: 768px) {
+  .quickActions {
+    max-width: 640px;
+  }
+
+  .again {
+    align-self: center;
+    width: min(100%, 480px);
+  }
+}
+
+/* Computers: two columns under the full-width verdict banner. */
+@media (min-width: 1024px) {
+  .columns {
+    order: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .colMain,
+  .colSide {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Nothing for a second column (e.g. "Tiada tanda"): keep one readable column. */
+  .resultNarrow {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+}

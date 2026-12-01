@@ -406,7 +406,7 @@ export function Checker() {
       {phase.kind === "result" && <Result result={phase.result} lang={phase.lang} message={phase.text} onCheckAnother={checkAnother} />}
 
       {phase.kind === "welcome" && (
-        <main className={styles.main}>
+        <main className={`${styles.main} ${styles.welcome}`}>
           <div className={styles.intro}>
             <h1 className={styles.heroTitle}>{t.h1}</h1>
             <p className={styles.lead}>{t.welcomeSub}</p>
@@ -451,7 +451,7 @@ export function Checker() {
       )}
 
       {phase.kind === "number" && (
-        <main className={styles.main}>
+        <main className={`${styles.main} ${styles.narrow}`}>
           <button type="button" className={styles.back} onClick={() => goTo(phase.from)}>
             <ArrowLeftIcon />
             {t.back}
@@ -499,7 +499,7 @@ export function Checker() {
       )}
 
       {phase.kind === "idle" && (
-        <main className={styles.main}>
+        <main className={`${styles.main} ${styles.form}`}>
           <div className={styles.intro}>
             <h1 className={styles.title}>{t.h1}</h1>
             <p className={styles.lead}>{t.formSub}</p>

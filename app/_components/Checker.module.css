@@ -86,6 +86,10 @@
   margin: -4px 0 -8px;
 }
 
+.hero svg {
+  max-width: 300px;
+}
+
 /* Three small promises under the picture, like app-store badges. */
 .features {
   margin: 0;
@@ -707,4 +711,101 @@
 
 .footer strong {
   color: var(--color-ink);
+}
+
+/* --- Tablets and computers ---------------------------------------------------------------
+   The same screens on wider displays (judges and family may open the link on a laptop).
+   Phones keep the single column above. */
+
+/* The number and checking screens stay a comfortable reading width on any display. */
+.narrow {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .page {
+    --page-max: 760px;
+    gap: 28px;
+  }
+
+  .checkingCard {
+    max-width: 600px;
+  }
+
+  .heroTitle {
+    font-size: 40px;
+  }
+
+  .hero svg {
+    max-width: 360px;
+  }
+}
+
+/* Computers: two columns. Welcome: words and buttons left, drawing right.
+   Form: the "how to" left (stays in view), the message box and buttons right. */
+@media (min-width: 1024px) {
+  .page {
+    --page-max: 1120px;
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+
+  .welcome,
+  .form {
+    display: grid;
+    column-gap: 64px;
+    row-gap: 18px;
+    align-items: start;
+    align-content: start;
+  }
+
+  .welcome {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .welcome > * {
+    grid-column: 1;
+  }
+
+  .welcome > .hero {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    align-self: center;
+    margin: 0;
+  }
+
+  .welcome .hero svg {
+    max-width: 480px;
+  }
+
+  .heroTitle {
+    font-size: 48px;
+  }
+
+  .form {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+
+  .form > * {
+    grid-column: 2;
+  }
+
+  .form > .intro {
+    grid-column: 1;
+    grid-row: 1 / span 9;
+    position: sticky;
+    top: 24px;
+  }
+
+  .welcome > .numberLink,
+  .form > .numberLink {
+    justify-self: center;
+  }
+
+  .form .textarea,
+  .form .textareaInvalid {
+    height: 200px;
+  }
 }
