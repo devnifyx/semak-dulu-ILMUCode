@@ -15,7 +15,11 @@ import {
   ChevronDownIcon,
   CircleAlertIcon,
   CopyIcon,
+  GlobeIcon,
   InfoIcon,
+  LinkIcon,
+  ListCheckIcon,
+  MessageIcon,
   PhoneIcon,
   TriangleAlertIcon,
 } from "./icons";
@@ -28,6 +32,22 @@ const BANNER: Record<Verdict, string> = {
   berhati_hati: styles.bannerBerhati,
   tiada_tanda: styles.bannerTiada,
 };
+
+// Icon circles and ticks follow the verdict: red, amber, or the app's blue (never green).
+const TONE: Record<Verdict, string> = {
+  bahaya: styles.toneBahaya,
+  berhati_hati: styles.toneBerhati,
+  tiada_tanda: styles.toneTiada,
+};
+
+function CardHead({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <h2 className={styles.cardHead}>
+      <span className={styles.headIcon}>{icon}</span>
+      {children}
+    </h2>
+  );
+}
 
 // Colour + icon + word, never colour alone (FR-02). Grey, not green, for "no red flags".
 function VerdictIcon({ verdict }: { verdict: Verdict }) {
@@ -86,7 +106,7 @@ export function Result({
   }
 
   return (
-    <main className={styles.result} lang={lang}>
+    <main className={`${styles.result} ${TONE[result.verdict]}`} lang={lang}>
       <button type="button" className={styles.back} onClick={onCheckAnother}>
         <ArrowLeftIcon />
         {t.again}
@@ -119,16 +139,21 @@ export function Result({
       </div>
 
       <section className={styles.card}>
-        <h2 className={styles.h2}>{t.whatHappening}</h2>
+        <CardHead icon={<MessageIcon size={22} />}>{t.whatHappening}</CardHead>
         <p className={styles.text}>{result.explanation}</p>
       </section>
 
       {result.tips.length > 0 && (
         <section className={styles.card}>
-          <h2 className={styles.h2}>{t.whatToDo}</h2>
+          <CardHead icon={<ListCheckIcon size={22} />}>{t.whatToDo}</CardHead>
           <ol className={styles.tips}>
             {result.tips.map((tip) => (
-              <li key={tip}>{tip}</li>
+              <li key={tip}>
+                <span className={styles.tick}>
+                  <CheckIcon size={20} />
+                </span>
+                <span>{tip}</span>
+              </li>
             ))}
           </ol>
           {result.verdict === "bahaya" && (
@@ -145,7 +170,7 @@ export function Result({
 
       {result.reasons.length > 0 && (
         <section id="tanda" className={styles.section}>
-          <h2 className={styles.h2}>{t.signsFound}</h2>
+          <CardHead icon={<TriangleAlertIcon size={22} />}>{t.signsFound}</CardHead>
           {hasMarks && (
             <figure className={styles.markedFigure}>
               {/* The user's own message, as plain text: links in it are never clickable. */}
@@ -165,7 +190,7 @@ export function Result({
           )}
           <ul className={styles.reasons}>
             {result.reasons.map((reason) => (
-              <li key={reason.ruleId} className={styles.reason}>
+              <li key={reason.ruleId} className={result.verdict === "bahaya" ? styles.reason : styles.reasonBerhati}>
                 <span className={result.verdict === "bahaya" ? styles.reasonIcon : styles.reasonIconBerhati}>
                   <VerdictIcon verdict={result.verdict === "tiada_tanda" ? "berhati_hati" : result.verdict} />
                 </span>
@@ -182,12 +207,15 @@ export function Result({
 
       {result.links.length > 0 && (
         <section id="pautan" className={styles.card}>
-          <h2 className={styles.h2Small}>{t.linksH}</h2>
+          <CardHead icon={<LinkIcon size={22} />}>{t.linksH}</CardHead>
           <p className={styles.linksWarn}>{t.linksWarn}</p>
           {/* Shown as plain text, never as links (SECURITY.md §6.3). */}
           {result.links.map((link) => (
             <div key={link.url} className={styles.link}>
-              <div className={styles.linkBox}>{link.url}</div>
+              <div className={styles.linkRow}>
+                <LinkIcon size={20} />
+                <span className={styles.linkText}>{link.url}</span>
+              </div>
               {link.finalUrl && (
                 <p className={styles.linkFinal}>
                   {t.finalUrl}
@@ -208,7 +236,12 @@ export function Result({
               )}
               {link.official && (
                 <p className={styles.official}>
-                  {t.officialSite(link.official.name)} <strong>{link.official.site}</strong>
+                  <GlobeIcon size={22} />
+                  <span>
+                    {t.officialSite(link.official.name)}
+                    <br />
+                    <strong>{link.official.site}</strong>
+                  </span>
                 </p>
               )}
             </div>
@@ -218,7 +251,7 @@ export function Result({
 
       {numbers.length > 0 && (
         <section id="nombor" className={styles.card}>
-          <h2 className={styles.h2Small}>{t.numbersH}</h2>
+          <CardHead icon={<PhoneIcon size={22} />}>{t.numbersH}</CardHead>
           <p className={styles.text}>{t.numbersDesc}</p>
           {numbers.map((number) => {
             const isCopied = copiedNumber === number.raw;

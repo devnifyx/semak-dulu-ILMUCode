@@ -30,19 +30,25 @@
   gap: 12px;
 }
 
+/* Verdict banners: the fixed verdict colours, with a light top-to-bottom shade for depth. */
 .bannerBahaya {
-  background: var(--verdict-bahaya);
+  background: linear-gradient(170deg, #c93a2c 0%, var(--verdict-bahaya) 55%, #9e1d13 100%);
   color: var(--verdict-bahaya-on);
+  box-shadow: 0 6px 18px rgb(180 35 24 / 0.25);
 }
 
 .bannerBerhati {
-  background: var(--verdict-berhati);
-  border: 2px solid var(--verdict-berhati-border);
+  background: linear-gradient(180deg, #fbe2a1 0%, #f3c454 100%);
+  border: 2px solid var(--verdict-berhati);
   color: var(--verdict-berhati-on);
 }
 
+.bannerBerhati .bannerTop svg {
+  color: #8a5300;
+}
+
 .bannerTiada {
-  background: var(--verdict-tiada);
+  background: linear-gradient(180deg, #eef2f6 0%, var(--verdict-tiada) 100%);
   border: 2px solid var(--verdict-tiada-border);
   color: var(--verdict-tiada-on);
 }
@@ -60,9 +66,26 @@
 .verdict {
   margin: 0;
   font-weight: 700;
-  font-size: 36px;
+  font-size: 32px;
   line-height: 1.1;
   letter-spacing: 0.02em;
+}
+
+/* "BERHATI-HATI" must not break at its hyphen; the long "no red flags" label gets a smaller size. */
+.bannerBerhati .verdict {
+  white-space: nowrap;
+  font-size: clamp(22px, 7vw, 30px);
+  letter-spacing: 0.01em;
+}
+
+.bannerTop svg {
+  width: clamp(40px, 11vw, 52px);
+  height: auto;
+}
+
+.bannerTiada .verdict {
+  font-size: 26px;
+  letter-spacing: 0;
 }
 
 .verdict:focus {
@@ -129,8 +152,8 @@
 
 .card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 18px;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-card);
   display: flex;
@@ -151,6 +174,42 @@
   font-size: 24px;
 }
 
+/* Card heading with an icon in a tinted circle; the tint follows the verdict (TONE in Result.tsx). */
+.cardHead {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 23px;
+}
+
+.headIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--tone-tint);
+  color: var(--tone-ink);
+}
+
+.toneBahaya {
+  --tone-tint: var(--verdict-bahaya-tint);
+  --tone-ink: var(--verdict-bahaya);
+}
+
+.toneBerhati {
+  --tone-tint: var(--verdict-berhati-tint);
+  --tone-ink: #8a5300;
+}
+
+.toneTiada {
+  --tone-tint: var(--color-primary-tint);
+  --tone-ink: var(--color-primary);
+}
+
 .h2Small {
   margin: 0;
   font-weight: 600;
@@ -167,10 +226,23 @@
 
 .tips {
   margin: 0;
-  padding-left: 26px;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+.tips li {
+  display: flex;
   gap: 10px;
+}
+
+.tick {
+  flex: none;
+  display: flex;
+  margin-top: 4px;
+  color: var(--tone-ink);
 }
 
 .call {
@@ -179,7 +251,7 @@
   justify-content: center;
   gap: 12px;
   min-height: var(--button-height);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-ink);
   color: var(--color-surface);
   text-decoration: none;
@@ -200,31 +272,43 @@
   gap: 10px;
 }
 
-.reason {
+.reason,
+.reasonBerhati {
   display: flex;
   gap: 12px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: #fff8f7;
+  border: 1px solid #f3d3cf;
   border-radius: var(--radius-md);
   padding: 14px 16px;
   box-shadow: var(--shadow-card);
 }
 
+.reasonBerhati {
+  background: #fffaf0;
+  border-color: #f0dcae;
+}
+
 .reasonIcon,
 .reasonIconBerhati {
   flex: none;
-  margin-top: 3px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--verdict-bahaya-tint);
   color: var(--verdict-bahaya);
 }
 
 .reasonIconBerhati {
-  color: var(--verdict-berhati-text);
+  background: var(--verdict-berhati-tint);
+  color: #8a5300;
 }
 
 .reasonIcon svg,
 .reasonIconBerhati svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 
 .linksWarn {
@@ -247,16 +331,51 @@
 .link {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+}
+
+/* The message's link, as plain text (never clickable), with a link icon in front. */
+.linkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--color-card-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+.linkRow svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-muted);
+}
+
+.linkText {
+  word-break: break-all;
 }
 
 /* Plain text, not a link: the card says "don't open links", and typing the address or using the
    bank's own app is the safer habit. */
 .official {
   margin: 0;
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-tint);
   font-size: var(--text-small);
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+.official svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-primary);
 }
 
 .linkFinal {
@@ -323,7 +442,7 @@
   min-height: var(--button-height);
   padding: 10px 16px;
   border: 2px solid var(--color-primary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   color: var(--color-primary);
   font: inherit;
@@ -359,8 +478,8 @@
 
 .details {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 18px;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
   padding: 0 20px;
   box-shadow: var(--shadow-card);
 }
@@ -401,9 +520,9 @@
 .marked {
   margin: 0;
   padding: 14px 16px;
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--color-border-strong);
-  border-radius: 0;
+  border: 1px solid var(--color-card-border);
+  border-left: 4px solid var(--tone-ink);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-ink);
   font-size: var(--text-small);
@@ -454,10 +573,10 @@
   gap: 8px;
   min-height: 60px;
   padding: 0 12px;
-  border: 2px solid var(--color-border-strong);
+  border: 2px solid var(--color-primary);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  color: var(--color-ink);
+  color: var(--color-primary);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -476,7 +595,8 @@
 .disclaimer {
   display: flex;
   gap: 12px;
-  background: var(--color-notice);
+  border: 1px solid var(--color-card-border);
+  background: rgb(255 255 255 / 0.7);
   border-radius: var(--radius-md);
   padding: 16px;
   font-size: var(--text-small);
@@ -495,8 +615,9 @@
 .again {
   min-height: var(--button-height);
   border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-cta);
   color: var(--color-on-primary);
   font: inherit;
   font-weight: 700;
@@ -505,5 +626,5 @@
 }
 
 .again:hover {
-  background: var(--color-primary-hover);
+  background: var(--gradient-primary-hover);
 }

@@ -1,10 +1,10 @@
-/* SemakDulu design tokens, taken from the UI draft (claude.ai design canvas, 28 Nov 2026).
+/* SemakDulu design tokens: the UI draft (28 Nov 2026), restyled to the developer's mockup (1 Dec 2026).
    Verdict colours are fixed by docs/REQUIREMENTS.md §6.4: red / amber / grey, never green. */
 :root {
   color-scheme: light;
 
   /* Surfaces and text */
-  --color-bg: #f4f7fa;
+  --color-bg: #f2f7fc;
   --color-surface: #ffffff;
   --color-surface-subtle: #f8fafc;
   --color-ink: #0f1b2d;
@@ -22,9 +22,14 @@
   --color-primary-tint: #e3f0f9;
   --color-primary-tint-hover: #cfe5f4;
 
-  /* Elevation (Crisp Civic Trust) */
-  --shadow-card: 0 1px 2px rgb(15 27 45 / 0.05), 0 4px 12px rgb(15 27 45 / 0.04);
-  --shadow-cta: 0 2px 6px rgb(3 105 161 / 0.24), 0 6px 16px rgb(3 105 161 / 0.14);
+  /* Main buttons: a soft top-to-bottom blue. White text stays above 4.4:1 on the lighter end. */
+  --gradient-primary: linear-gradient(180deg, #0f7cc9 0%, #0369a1 100%);
+  --gradient-primary-hover: linear-gradient(180deg, #0b6db2 0%, #075985 100%);
+  --color-card-border: #dbe5ef;
+
+  /* Elevation: soft, slightly blue shadows */
+  --shadow-card: 0 1px 2px rgb(15 27 45 / 0.04), 0 8px 24px rgb(3 105 161 / 0.07);
+  --shadow-cta: 0 4px 10px rgb(3 105 161 / 0.28), 0 10px 24px rgb(3 105 161 / 0.16);
 
   /* Verdicts */
   --verdict-bahaya: #b42318;
@@ -71,9 +76,14 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* A light blue wash with a soft wave at the bottom of the page (decorative only). */
 body {
   margin: 0;
-  background: var(--color-bg);
+  min-height: 100dvh;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M0 70 C80 30 160 110 250 70 S360 40 400 60 V120 H0Z' fill='%23dcebf8' fill-opacity='.7'/%3E%3Cpath d='M0 95 C90 65 170 120 260 92 S360 75 400 88 V120 H0Z' fill='%23cfe3f5' fill-opacity='.7'/%3E%3C/svg%3E")
+      bottom / 100% 120px no-repeat,
+    linear-gradient(180deg, #e9f2fb 0%, var(--color-bg) 45%, #f6f9fc 100%);
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: var(--text-base);

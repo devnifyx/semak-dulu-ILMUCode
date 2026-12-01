@@ -1,13 +1,13 @@
 import Link from "next/link";
 import styles from "./Brand.module.css";
-import { SearchIcon } from "./icons";
+import { ShieldSearchIcon } from "./icons";
 
 // The SemakDulu logo + name in page headers. A link home when `href` is given (e.g. on /statistik).
 export function Brand({ href }: { href?: string }) {
   const content = (
     <>
       <span className={styles.logo}>
-        <SearchIcon />
+        <ShieldSearchIcon size={26} />
       </span>
       SemakDulu
     </>

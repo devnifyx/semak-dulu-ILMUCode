@@ -44,7 +44,7 @@ These rules apply to any AI assistant (Claude Code, ILMUcode, others) working in
 - **External calls:** every `fetch` has a timeout (`AbortSignal.timeout`), and failures degrade gracefully (see [ARCHITECTURE.md §4](ARCHITECTURE.md#4-request-flow-post-apicheck)).
 - **Accessibility:** ≥ 18 px base font, verdicts shown as colour + icon + word (never colour alone), large tap targets.
 - **Comments** explain *why*, not *what*. Match the style of the surrounding code.
-- **Styling: CSS Modules only** (`*.module.css` per component). Colours, fonts, spacing and radii are CSS variables in `app/globals.css`, taken from the UI draft. No Tailwind, CSS-in-JS or UI kits. Verdict colours: red `#B42318`, amber `#E8A317`, grey `#DDE3EA`, never green.
+- **Styling: CSS Modules only** (`*.module.css` per component). Colours, fonts, spacing and radii are CSS variables in `app/globals.css`, taken from the UI draft and restyled to the developer's mockup (1 Dec 2026). No Tailwind, CSS-in-JS or UI kits. Verdict colours: red `#B42318`, amber `#E8A317`, grey `#DDE3EA`, never green.
 - **Node 22 LTS** (`.nvmrc`, `package.json` `engines`).
 - Linting/formatting: TODO, use the ESLint config from `create-next-app`. Prettier: Needs confirmation.
 

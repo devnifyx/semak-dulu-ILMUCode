@@ -14,8 +14,9 @@
 .logo {
   width: var(--tap-min);
   height: var(--tap-min);
-  border-radius: var(--radius-sm);
-  background: var(--color-primary);
+  border-radius: 14px;
+  background: var(--gradient-primary);
+  box-shadow: 0 3px 8px rgb(3 105 161 / 0.25);
   color: var(--color-on-primary);
   display: flex;
   align-items: center;

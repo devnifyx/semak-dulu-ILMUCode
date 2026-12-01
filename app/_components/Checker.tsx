@@ -7,11 +7,15 @@ import type { CheckResponse, Lang } from "@/lib/types";
 import styles from "./Checker.module.css";
 import { Brand } from "./Brand";
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
   BankIcon,
   CheckIcon,
   CircleAlertIcon,
   ClipboardIcon,
+  ClockIcon,
   CopyIcon,
+  GiftIcon,
   ImageIcon,
   InfoIcon,
   LockIcon,
@@ -19,6 +23,7 @@ import {
   SearchIcon,
   XIcon,
 } from "./icons";
+import { CheckingShield, HeroIllustration } from "./illustrations";
 import { NotAnImageError, toUploadDataUrl } from "./resizeImage";
 import { IosInstallHint } from "./IosInstallHint";
 import { Result } from "./Result";
@@ -30,8 +35,12 @@ const LANG_KEY = "semakdulu.lang";
 const LANG_EVENT = "semakdulu-lang";
 
 type Strings = (typeof UI)[Lang];
+// welcome: the first screen; idle: the message form; number: "check a number" on its own screen
+// (from: where its back button returns to).
 type Phase =
+  | { kind: "welcome" }
   | { kind: "idle" }
+  | { kind: "number"; from: "welcome" | "idle" }
   | { kind: "checking"; image: boolean }
   // text: the message that was checked (or the text read from a screenshot), kept only in this
   // tab so a BM/EN switch can check it again in the new language.
@@ -93,7 +102,7 @@ function deviceId(): string | undefined {
 export function Checker() {
   const lang = useSyncExternalStore(subscribeLang, readLang, () => "ms" as Lang);
   const [text, setText] = useState("");
-  const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  const [phase, setPhase] = useState<Phase>({ kind: "welcome" });
   const [progressStep, setProgressStep] = useState(0);
   const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -103,7 +112,6 @@ export function Checker() {
   const abortRef = useRef<AbortController | null>(null);
   const textSource = useRef<"paste" | "share">("paste");
   // "Ada nombor sahaja?": check a phone or account number without a message.
-  const [numberOpen, setNumberOpen] = useState(false);
   const [numberInput, setNumberInput] = useState("");
   const [numberError, setNumberError] = useState(false);
   const [numberDone, setNumberDone] = useState<{ kind: NumberKind; copied: boolean } | null>(null);
@@ -133,6 +141,8 @@ export function Checker() {
   // Android "Share → SemakDulu" lands on /?shared=1 (see public/sw.js).
   const onShared = useEffectEvent((shared: Shared) => {
     if (shared.kind === "image") return void checkScreenshot(shared.file);
+    // A shared message skips the welcome screen and lands in the form, ready for SEMAK.
+    setPhase({ kind: "idle" });
     textSource.current = "share";
     setText(shared.text);
     setNotice(NOTICES.shared);
@@ -268,9 +278,18 @@ export function Checker() {
   // Shown live under the box, so the user sees which kind it is before tapping.
   const detectedNumber = readNumber(numberInput);
 
-  function toggleNumberCheck() {
-    setNumberOpen((open) => !open);
+  function openNumberCheck(from: "welcome" | "idle") {
+    setNotice(null);
+    setNumberError(false);
+    setNumberDone(null);
+    setPhase({ kind: "number", from });
+    window.scrollTo(0, 0);
     setTimeout(() => numberRef.current?.focus(), 0);
+  }
+
+  function goTo(kind: "welcome" | "idle") {
+    setPhase({ kind });
+    window.scrollTo(0, 0);
   }
 
   // Like the result screen's button: the police page has no API, so copy the number and open it.
@@ -305,6 +324,66 @@ export function Checker() {
     window.scrollTo(0, 0);
   }
 
+  const numberPanel = (
+    <>
+      <div className={styles.inputCard}>
+        <div className={styles.field}>
+          <label htmlFor="nombor" className={styles.label}>
+            {t.numberLabel}
+          </label>
+          <div className={styles.numberWrap}>
+            <span className={styles.numberWrapIcon}>
+              {detectedNumber?.kind === "account" ? <BankIcon size={24} /> : <PhoneIcon size={24} />}
+            </span>
+            <input
+              id="nombor"
+              ref={numberRef}
+              className={numberError ? styles.numberInputInvalid : styles.numberInput}
+              type="text"
+              inputMode="tel"
+              autoComplete="off"
+              placeholder={t.numberPlaceholder}
+              value={numberInput}
+              onChange={(e) => {
+                setNumberInput(e.target.value);
+                setNumberError(false);
+                setNumberDone(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void checkNumber();
+              }}
+              aria-invalid={numberError ? true : undefined}
+              aria-describedby={
+                numberError ? "ralat-nombor" : [detectedNumber && "jenis-nombor", numberDone && "nota-nombor"].filter(Boolean).join(" ") || undefined
+              }
+            />
+          </div>
+          {detectedNumber && !numberError && (
+            <p id="jenis-nombor" className={styles.numberKind}>
+              {detectedNumber.kind === "phone" ? <PhoneIcon size={20} /> : <BankIcon size={20} />}
+              {detectedNumber.kind === "phone" ? t.kindPhone : t.kindAccount}
+            </p>
+          )}
+          {numberError && (
+            <p id="ralat-nombor" role="alert" className={styles.fieldError}>
+              <CircleAlertIcon />
+              {t.numberError}
+            </p>
+          )}
+        </div>
+      </div>
+      <button type="button" className={`${styles.primary} ${styles.primaryText}`} onClick={() => void checkNumber()}>
+        <CopyIcon size={26} />
+        {t.numberCheck}
+      </button>
+      {/* Empty until the button is tapped; kept in place so screen readers announce the note. */}
+      <p id="nota-nombor" className={numberDone?.copied ? styles.numberNoteDone : styles.numberNote} role="status">
+        {numberDone?.copied && <CheckIcon size={18} />}
+        {numberDone && `${numberDone.copied ? `${t.copied} ` : ""}${numberDone.kind === "account" ? t.pickAccount : t.pickPhone}`}
+      </p>
+    </>
+  );
+
   return (
     <div className={styles.page} lang={lang}>
       <header className={styles.header}>
@@ -326,10 +405,73 @@ export function Checker() {
 
       {phase.kind === "result" && <Result result={phase.result} lang={phase.lang} message={phase.text} onCheckAnother={checkAnother} />}
 
+      {phase.kind === "welcome" && (
+        <main className={styles.main}>
+          <div className={styles.intro}>
+            <h1 className={styles.heroTitle}>{t.h1}</h1>
+            <p className={styles.lead}>{t.welcomeSub}</p>
+          </div>
+          <div className={styles.hero}>
+            <HeroIllustration />
+          </div>
+          <ul className={styles.features}>
+            <li>
+              <span className={styles.featureIcon}>
+                <ClockIcon size={24} />
+              </span>
+              {t.featFast}
+            </li>
+            <li>
+              <span className={styles.featureIcon}>
+                <LockIcon size={24} />
+              </span>
+              {t.featPrivate}
+            </li>
+            <li>
+              <span className={styles.featureIcon}>
+                <GiftIcon size={24} />
+              </span>
+              {t.featFree}
+            </li>
+          </ul>
+          <button type="button" className={`${styles.primary} ${styles.primaryText} ${styles.primaryReady}`} onClick={() => goTo("idle")}>
+            {t.start}
+            <ArrowRightIcon size={26} />
+          </button>
+          <button type="button" className={styles.numberLink} onClick={() => openNumberCheck("welcome")}>
+            <PhoneIcon size={22} />
+            {t.startNumber}
+          </button>
+          <p className={styles.privacy}>
+            <LockIcon size={20} />
+            {t.privacy}
+          </p>
+          <IosInstallHint t={t} />
+        </main>
+      )}
+
+      {phase.kind === "number" && (
+        <main className={styles.main}>
+          <button type="button" className={styles.back} onClick={() => goTo(phase.from)}>
+            <ArrowLeftIcon />
+            {t.back}
+          </button>
+          <div className={styles.intro}>
+            <h1 className={styles.title}>{t.numberTitle}</h1>
+            <p className={styles.lead}>{t.numberSub}</p>
+          </div>
+          {numberPanel}
+          <p className={styles.privacy}>
+            <LockIcon size={20} />
+            {t.numberPrivacy}
+          </p>
+        </main>
+      )}
+
       {phase.kind === "checking" && (
         <main className={styles.checking} role="status" aria-live="polite">
           <div className={styles.checkingCard}>
-            <span className={styles.spinner} aria-hidden="true" />
+            <CheckingShield ringClassName={styles.ring} />
             <h1 className={styles.title}>{phase.image ? t.checkingImage : t.checking}</h1>
             <p className={styles.muted}>{t.wait}</p>
             <ol className={styles.progressSteps}>
@@ -345,6 +487,9 @@ export function Checker() {
                 );
               })}
             </ol>
+            <div className={styles.progressBar} aria-hidden="true">
+              <span style={{ width: `${[30, 62, 88][progressStep] ?? 88}%` }} />
+            </div>
             <button type="button" className={styles.cancelButton} onClick={cancelCheck}>
               <XIcon size={20} />
               {t.cancel}
@@ -357,6 +502,7 @@ export function Checker() {
         <main className={styles.main}>
           <div className={styles.intro}>
             <h1 className={styles.title}>{t.h1}</h1>
+            <p className={styles.lead}>{t.formSub}</p>
             <section className={styles.howTo} aria-labelledby="cara-guna">
               <h2 id="cara-guna" className={styles.howToTitle}>
                 {t.howTo}
@@ -423,21 +569,19 @@ export function Checker() {
                 aria-invalid={fieldProblem ? true : undefined}
                 aria-describedby={fieldProblem ? "ralat-mesej" : notice ? "notis" : undefined}
               />
-              {text.length > 0 && (
-                <div className={styles.fieldMeta}>
-                  {text.trim().length > 0 && text.trim().length <= MAX_TEXT ? (
-                    <span className={styles.readyCue}>
-                      <CheckIcon size={18} />
-                      {t.readyToCheck}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-                  <span className={text.trim().length > MAX_TEXT ? styles.countOver : styles.count}>
-                    {t.charCount(text.length, MAX_TEXT)}
+              <div className={styles.fieldMeta}>
+                {text.trim().length > 0 && text.trim().length <= MAX_TEXT ? (
+                  <span className={styles.readyCue}>
+                    <CheckIcon size={18} />
+                    {t.readyToCheck}
                   </span>
-                </div>
-              )}
+                ) : (
+                  <span />
+                )}
+                <span className={text.trim().length > MAX_TEXT ? styles.countOver : styles.count}>
+                  {t.charCount(text.length, MAX_TEXT)}
+                </span>
+              </div>
               {fieldProblem && (
                 <p id="ralat-mesej" role="alert" className={styles.fieldError}>
                   <CircleAlertIcon />
@@ -476,76 +620,15 @@ export function Checker() {
             onChange={(e) => void checkScreenshot(e.target.files?.[0])}
           />
 
-          <button
-            type="button"
-            className={styles.numberLink}
-            aria-expanded={numberOpen}
-            aria-controls="semak-nombor"
-            onClick={toggleNumberCheck}
-          >
+          <button type="button" className={styles.numberLink} onClick={() => openNumberCheck("idle")}>
             <PhoneIcon size={22} />
             {t.numberLink}
           </button>
-          {numberOpen && (
-            <div id="semak-nombor" className={styles.inputCard}>
-              <div className={styles.field}>
-                <label htmlFor="nombor" className={styles.label}>
-                  {t.numberLabel}
-                </label>
-                <input
-                  id="nombor"
-                  ref={numberRef}
-                  className={numberError ? styles.numberInputInvalid : styles.numberInput}
-                  type="text"
-                  inputMode="tel"
-                  autoComplete="off"
-                  placeholder={t.numberPlaceholder}
-                  value={numberInput}
-                  onChange={(e) => {
-                    setNumberInput(e.target.value);
-                    setNumberError(false);
-                    setNumberDone(null);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") void checkNumber();
-                  }}
-                  aria-invalid={numberError ? true : undefined}
-                  aria-describedby={
-                    numberError ? "ralat-nombor" : [detectedNumber && "jenis-nombor", numberDone && "nota-nombor"].filter(Boolean).join(" ") || undefined
-                  }
-                />
-                {detectedNumber && !numberError && (
-                  <p id="jenis-nombor" className={styles.numberKind}>
-                    {detectedNumber.kind === "phone" ? <PhoneIcon size={20} /> : <BankIcon size={20} />}
-                    {detectedNumber.kind === "phone" ? t.kindPhone : t.kindAccount}
-                  </p>
-                )}
-                {numberError && (
-                  <p id="ralat-nombor" role="alert" className={styles.fieldError}>
-                    <CircleAlertIcon />
-                    {t.numberError}
-                  </p>
-                )}
-              </div>
-              <button type="button" className={styles.secondary} onClick={() => void checkNumber()}>
-                <CopyIcon size={24} />
-                {t.numberCheck}
-              </button>
-              {/* Empty until the button is tapped; kept in place so screen readers announce the note. */}
-              <p id="nota-nombor" className={numberDone?.copied ? styles.numberNoteDone : styles.numberNote} role="status">
-                {numberDone?.copied && <CheckIcon size={18} />}
-                {numberDone &&
-                  `${numberDone.copied ? `${t.copied} ` : ""}${numberDone.kind === "account" ? t.pickAccount : t.pickPhone}`}
-              </p>
-            </div>
-          )}
 
           <p className={styles.privacy}>
             <LockIcon size={20} />
             {t.privacy}
           </p>
-
-          <IosInstallHint t={t} />
         </main>
       )}
 

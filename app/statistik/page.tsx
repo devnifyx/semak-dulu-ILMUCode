@@ -5,7 +5,18 @@ import { STATS, VERDICT_TEXT } from "@/lib/i18n";
 import { getStats } from "@/lib/stats";
 import type { Lang, Verdict } from "@/lib/types";
 import { Brand } from "../_components/Brand";
-import { CircleAlertIcon, InfoIcon, TriangleAlertIcon } from "../_components/icons";
+import {
+  CheckIcon,
+  CircleAlertIcon,
+  DatabaseIcon,
+  InfoIcon,
+  SearchIcon,
+  ShieldXIcon,
+  ThumbsUpIcon,
+  TriangleAlertIcon,
+  UserIcon,
+  XIcon,
+} from "../_components/icons";
 import { DailyChart } from "./DailyChart";
 import { DeviceId } from "./DeviceId";
 import styles from "./statistik.module.css";
@@ -34,11 +45,31 @@ const TILE_CLASS: Record<Verdict, string> = {
   berhati_hati: styles.tileBerhati,
   tiada_tanda: styles.tileTiada,
 };
-const TILE_ACCENT: Record<Verdict, string> = {
-  bahaya: styles.tileAccentBahaya,
-  berhati_hati: styles.tileAccentBerhati,
-  tiada_tanda: styles.tileAccentTiada,
+const TILE_ICON_CLASS: Record<Verdict, string> = {
+  bahaya: styles.tileIconBahaya,
+  berhati_hati: styles.tileIconBerhati,
+  tiada_tanda: styles.tileIconTiada,
 };
+
+function Tile({ icon, iconClass, label, labelClass, value, note }: {
+  icon: React.ReactNode;
+  iconClass: string;
+  label: string;
+  labelClass?: string;
+  value: React.ReactNode;
+  note?: string;
+}) {
+  return (
+    <div className={styles.tile}>
+      <span className={styles.tileTop}>
+        <span className={iconClass}>{icon}</span>
+        <span className={labelClass ? `${styles.tileLabel} ${labelClass}` : styles.tileLabel}>{label}</span>
+      </span>
+      <span className={styles.tileValue}>{value}</span>
+      {note && <span className={styles.tileNote}>{note}</span>}
+    </div>
+  );
+}
 
 async function StatsContent({ searchParams }: { searchParams: PageProps<"/statistik">["searchParams"] }) {
   const params = await searchParams;
@@ -74,27 +105,24 @@ async function StatsContent({ searchParams }: { searchParams: PageProps<"/statis
         {typeof stats === "object" ? (
           <>
             <section aria-label={t.summary} className={styles.tiles}>
-              <div className={`${styles.tile} ${styles.tileAccentPrimary}`}>
-                <span className={styles.tileLabel}>{t.total}</span>
-                <span className={styles.tileValue}>{stats.total}</span>
-              </div>
-              <div className={`${styles.tile} ${styles.tileAccentPrimary}`}>
-                <span className={styles.tileLabel}>{t.devices}</span>
-                <span className={styles.tileValue}>{stats.devices}</span>
-              </div>
-              <div className={styles.tile}>
-                <span className={styles.tileLabel}>{t.helpful}</span>
-                <span className={styles.tileValue}>{stats.helpfulPct === null ? "—" : `${stats.helpfulPct}%`}</span>
-                {stats.helpfulPct === null && <span className={styles.tileNote}>{t.noFeedback}</span>}
-              </div>
+              <Tile icon={<SearchIcon size={22} />} iconClass={styles.tileIcon} label={t.total} value={stats.total} />
+              <Tile icon={<UserIcon size={22} />} iconClass={styles.tileIcon} label={t.devices} value={stats.devices} />
+              <Tile
+                icon={<ThumbsUpIcon size={22} />}
+                iconClass={styles.tileIcon}
+                label={t.helpful}
+                value={stats.helpfulPct === null ? "—" : `${stats.helpfulPct}%`}
+                note={stats.helpfulPct === null ? t.noFeedback : undefined}
+              />
               {(["bahaya", "berhati_hati", "tiada_tanda"] as const).map((v) => (
-                <div key={v} className={`${styles.tile} ${TILE_ACCENT[v]}`}>
-                  <span className={`${styles.tileLabel} ${TILE_CLASS[v]}`}>
-                    {TILE_ICON[v]}
-                    {VERDICT_TEXT[lang][v].label}
-                  </span>
-                  <span className={styles.tileValue}>{stats.byVerdict[v]}</span>
-                </div>
+                <Tile
+                  key={v}
+                  icon={TILE_ICON[v]}
+                  iconClass={TILE_ICON_CLASS[v]}
+                  label={VERDICT_TEXT[lang][v].label}
+                  labelClass={TILE_CLASS[v]}
+                  value={stats.byVerdict[v]}
+                />
               ))}
             </section>
 
@@ -113,18 +141,34 @@ async function StatsContent({ searchParams }: { searchParams: PageProps<"/statis
 
         <section className={styles.lists}>
           <div className={styles.card}>
-            <h2 className={styles.h2Small}>{t.stored}</h2>
-            <ul>
+            <h2 className={styles.cardHead}>
+              <span className={styles.tileIcon}>
+                <DatabaseIcon size={22} />
+              </span>
+              {t.stored}
+            </h2>
+            <ul className={styles.ticks}>
               {t.storedItems.map((item) => (
-                <li key={item}>{item}</li>
+                <li key={item}>
+                  <CheckIcon size={20} />
+                  {item}
+                </li>
               ))}
             </ul>
           </div>
           <div className={styles.card}>
-            <h2 className={styles.h2Small}>{t.notStored}</h2>
-            <ul>
+            <h2 className={styles.cardHead}>
+              <span className={styles.tileIconBahaya}>
+                <ShieldXIcon size={22} />
+              </span>
+              {t.notStored}
+            </h2>
+            <ul className={styles.crosses}>
               {t.notStoredItems.map((item) => (
-                <li key={item}>{item}</li>
+                <li key={item}>
+                  <XIcon size={20} />
+                  {item}
+                </li>
               ))}
             </ul>
           </div>

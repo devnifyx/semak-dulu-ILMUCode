@@ -32,9 +32,11 @@
 
 .langToggle {
   display: flex;
-  border: 2px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--color-card-border);
+  border-radius: 999px;
   overflow: hidden;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 
 .langLink,
@@ -55,6 +57,7 @@
 }
 
 .langActive {
+  border-radius: 999px;
   background: var(--color-ink);
   color: var(--color-surface);
   font-weight: 700;
@@ -69,8 +72,9 @@
   align-items: center;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 14px;
-  background: var(--color-primary);
+  border-radius: 999px;
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-cta);
   color: var(--color-on-primary);
   text-decoration: none;
   font-weight: 700;
@@ -105,46 +109,73 @@
   font-size: 21px;
 }
 
+/* Two tiles a row on a phone, three on wider screens. */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
 }
 
 .tile {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-top: 4px solid var(--color-border);
-  border-radius: 18px;
-  padding: 20px 22px;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
-.tileAccentPrimary {
-  border-top-color: var(--color-primary);
+/* Icon above the label: half-width tiles on a phone are too narrow to put them side by side. */
+.tileTop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
-.tileAccentBahaya {
-  border-top-color: var(--verdict-bahaya);
+.tileIcon,
+.tileIconBahaya,
+.tileIconBerhati,
+.tileIconTiada {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
 }
 
-.tileAccentBerhati {
-  border-top-color: var(--verdict-berhati);
+.tileIconBahaya {
+  background: var(--verdict-bahaya-tint);
+  color: var(--verdict-bahaya);
 }
 
-.tileAccentTiada {
-  border-top-color: var(--chart-tiada);
+.tileIconBerhati {
+  background: var(--verdict-berhati-tint);
+  color: var(--verdict-berhati-text);
+}
+
+.tileIconTiada {
+  background: #edf1f5;
+  color: var(--chart-tiada);
 }
 
 .tileLabel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   color: var(--color-muted);
+  font-size: 17px;
   font-weight: 600;
+  line-height: 1.25;
 }
 
 .tileBahaya {
@@ -165,7 +196,7 @@
 .tileValue {
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 44px;
+  font-size: 40px;
   line-height: 1.1;
 }
 
@@ -197,8 +228,8 @@
   margin: 0;
   padding: 20px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 18px;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
@@ -438,8 +469,8 @@
 .card {
   flex: 1 1 320px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 18px;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
   padding: 22px;
   box-shadow: var(--shadow-card);
   display: flex;
@@ -447,12 +478,40 @@
   gap: 12px;
 }
 
-.card ul {
+.cardHead {
   margin: 0;
-  padding-left: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 22px;
+}
+
+.ticks,
+.crosses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
+}
+
+.ticks li,
+.crosses li {
+  display: flex;
+  gap: 10px;
+}
+
+.ticks svg,
+.crosses svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--color-primary);
+}
+
+.crosses svg {
+  color: var(--verdict-bahaya);
 }
 
 .footer {
