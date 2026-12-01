@@ -60,6 +60,7 @@ type CheckRequest = {
   lang: "ms" | "en";
   deviceId?: string;                   // UUID from localStorage; hashed server-side, never stored raw
   recheck?: true;                      // the same message again after a BM/EN switch on the result screen; not logged again
+  developer?: true;                    // sent from a device marked with /?pembangun=1 (the developer's own); not logged
 };
 ```
 
@@ -74,6 +75,7 @@ type CheckRequest = {
 | `lang` | Enum |
 | `deviceId` | Optional UUID v4 |
 | `recheck` | Optional, only `true`. The check runs as usual (rate limits and ILMU budget apply) but no `checks` row is written, so a language switch isn't counted twice. The client keeps the first check's `id` for feedback |
+| `developer` | Optional, only `true`. Sent by a device the developer marked by opening `/?pembangun=1` (`/?pembangun=0` unmarks it; kept in that browser's localStorage). The check runs as usual (rate limits and ILMU budget apply) but no `checks` row is written, and the client sends no feedback for it, so the developer's own tests never reach `/statistik`. Trusting the client is safe: the flag can only remove the sender's own check, never add or inflate one |
 | Unknown fields | Rejected (`400`) |
 
 #### Response `200` (proposed)

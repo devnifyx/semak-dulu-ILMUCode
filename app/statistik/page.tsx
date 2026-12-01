@@ -176,7 +176,7 @@ async function StatsContent({ searchParams }: { searchParams: PageProps<"/statis
 
         <footer className={styles.footer}>
           {t.footer}
-          {params.peranti === "1" && <DeviceId label={t.deviceId} />}
+          {params.peranti === "1" && <DeviceId label={t.deviceId} developerLabel={t.deviceDeveloper} />}
         </footer>
       </div>
     </div>

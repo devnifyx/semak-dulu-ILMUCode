@@ -28,6 +28,7 @@ import { NotAnImageError, toUploadDataUrl } from "./resizeImage";
 import { IosInstallHint } from "./IosInstallHint";
 import { Result } from "./Result";
 import { DEVICE_ID_KEY } from "./storageKeys";
+import { applyDeveloperParam, developerChange, isDeveloperDevice, subscribeDeveloperDevice } from "./developerDevice";
 import { registerServiceWorker, type Shared, takeShared } from "./share";
 
 const MAX_TEXT = 5_000;
@@ -101,6 +102,9 @@ function deviceId(): string | undefined {
 
 export function Checker() {
   const lang = useSyncExternalStore(subscribeLang, readLang, () => "ms" as Lang);
+  const developer = useSyncExternalStore(subscribeDeveloperDevice, isDeveloperDevice, () => false);
+  // Set when this page was opened with ?pembangun=1 / ?pembangun=0 (shown once on the welcome screen).
+  const developerChanged = useSyncExternalStore(subscribeDeveloperDevice, developerChange, () => null);
   const [text, setText] = useState("");
   const [phase, setPhase] = useState<Phase>({ kind: "welcome" });
   const [progressStep, setProgressStep] = useState(0);
@@ -151,6 +155,8 @@ export function Checker() {
 
   useEffect(() => {
     registerServiceWorker();
+    // ?pembangun=1 / ?pembangun=0: mark or unmark this device as the developer's (developerDevice.ts).
+    applyDeveloperParam();
     if (new URLSearchParams(window.location.search).get("shared") !== "1") return;
     window.history.replaceState(null, "", "/");
     void takeShared().then((shared) => shared && onShared(shared));
@@ -193,7 +199,8 @@ export function Checker() {
       const res = await fetch("/api/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...body, lang: checkLang, deviceId: deviceId() }),
+        // A developer device's checks are answered but not logged (docs/API.md).
+        body: JSON.stringify({ ...body, lang: checkLang, deviceId: deviceId(), ...(isDeveloperDevice() ? { developer: true } : {}) }),
         signal: controller.signal,
       });
       if (res.ok) {
@@ -417,7 +424,9 @@ export function Checker() {
         </div>
       </header>
 
-      {phase.kind === "result" && <Result result={phase.result} lang={phase.lang} message={phase.text} onCheckAnother={checkAnother} />}
+      {phase.kind === "result" && (
+        <Result result={phase.result} lang={phase.lang} message={phase.text} developer={developer} onCheckAnother={checkAnother} />
+      )}
 
       {phase.kind === "welcome" && (
         <main className={`${styles.main} ${styles.welcome}`}>
@@ -425,6 +434,16 @@ export function Checker() {
             <h1 className={styles.heroTitle}>{t.h1}</h1>
             <p className={styles.lead}>{t.welcomeSub}</p>
           </div>
+          {developerChanged !== null && (
+            <div role="status" className={styles.notice}>
+              <InfoIcon size={28} />
+              <p>
+                <strong>{developerChanged ? t.devOnTitle : t.devOffTitle}</strong>
+                <br />
+                {developerChanged ? t.devOn : t.devOff}
+              </p>
+            </div>
+          )}
           <div className={styles.hero}>
             <HeroIllustration />
           </div>

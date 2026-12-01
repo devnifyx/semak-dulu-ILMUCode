@@ -40,17 +40,18 @@ function Choice({
   );
 }
 
-export function Feedback({ checkId, t }: { checkId: string; t: (typeof UI)["ms" | "en"] }) {
+// record: false on a developer device, whose check wasn't logged; the buttons still respond.
+export function Feedback({ checkId, t, record }: { checkId: string; t: (typeof UI)["ms" | "en"]; record: boolean }) {
   const [helpful, setHelpful] = useState<Answer>(null);
   const [scam, setScam] = useState<Answer>(null);
 
   function answerHelpful(value: boolean) {
     setHelpful(value);
-    void send(checkId, { helpful: value });
+    if (record) void send(checkId, { helpful: value });
   }
   function answerScam(value: boolean) {
     setScam(value);
-    void send(checkId, { actuallyScam: value });
+    if (record) void send(checkId, { actuallyScam: value });
   }
 
   return (

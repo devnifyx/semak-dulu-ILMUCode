@@ -60,12 +60,15 @@ export function Result({
   result,
   lang,
   message,
+  developer,
   onCheckAnother,
 }: {
   result: CheckResponse;
   lang: Lang;
   // The message that was checked (or the text read from the screenshot), kept only in this tab.
   message: string;
+  // A developer device (?pembangun=1): its check wasn't logged, so feedback has nothing to attach to.
+  developer: boolean;
   onCheckAnother: () => void;
 }) {
   const t = UI[lang];
@@ -208,7 +211,7 @@ export function Result({
           )}
 
           <div className={styles.o7}>
-            <Feedback checkId={result.id} t={t} />
+            <Feedback checkId={result.id} t={t} record={!developer} />
           </div>
         </div>
         {hasSide && (

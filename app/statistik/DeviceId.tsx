@@ -1,10 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { isDeveloperDevice, subscribeDeveloperDevice } from "../_components/developerDevice";
 import { DEVICE_ID_KEY } from "../_components/storageKeys";
 
-// Shown at /statistik?peranti=1 so the developer can copy this device's ID into
-// STATS_EXCLUDED_DEVICE_IDS (their own checks then don't count as real use).
+// Shown at /statistik?peranti=1: this device's ID (for STATS_EXCLUDED_DEVICE_IDS), and whether it is
+// marked as a developer device with /?pembangun=1 (then its checks aren't logged at all).
 function read(): string {
   try {
     return localStorage.getItem(DEVICE_ID_KEY) ?? "—";
@@ -13,11 +14,15 @@ function read(): string {
   }
 }
 
-export function DeviceId({ label }: { label: string }) {
+export function DeviceId({ label, developerLabel }: { label: string; developerLabel: string }) {
   const id = useSyncExternalStore(() => () => {}, read, () => "");
+  const developer = useSyncExternalStore(subscribeDeveloperDevice, isDeveloperDevice, () => false);
   return (
-    <p>
-      {label} <code>{id}</code>
-    </p>
+    <>
+      <p>
+        {label} <code>{id}</code>
+      </p>
+      {developer && <p>{developerLabel}</p>}
+    </>
   );
 }

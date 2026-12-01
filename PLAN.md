@@ -422,7 +422,7 @@ Collect this as it happens, not on the last day:
 | 9 | Store message text? | Decided | No |
 | 10 | Where is the repo root: this folder (`ILMU CODE/`) or a subfolder? | Decided (28 Nov) | This folder. `prebuild/` and `.claude/skills/` are git-ignored |
 | 11 | Product name vs. folder name: is the product "SemakDulu" and "ILMU CODE" just the folder/hackathon? | Decided (28 Nov) | Product = SemakDulu; "ILMU CODE" is only the folder / hackathon name |
-| 12 | How to exclude the developer's own devices from `/statistik` | Decided (28 Nov) | `STATS_EXCLUDED_DEVICE_IDS` (raw IDs, hashed on the server; see docs/DATABASE.md §1.7) |
+| 12 | How to exclude the developer's own devices from `/statistik` | Decided (28 Nov), extended 1 Dec | `STATS_EXCLUDED_DEVICE_IDS` (raw IDs, hashed on the server; see docs/DATABASE.md §1.7). 1 Dec: simpler way added at the developer's request: open `/?pembangun=1` once on each own device, and its checks are not logged at all |
 | 13 | Data retention for `checks`/`feedback` after the hackathon | **Open** | e.g. delete after the Jan 2027 finals |
 | 14 | Semak Mule URL to open from the button | Decided (29 Nov) | `https://semakmule.rmp.gov.my/`, checked live. It has a typed picture code and no public API, so the app copies the number and opens the page; no automatic lookup. The button is labelled as a number check ("Semak nombor ini"), not with the site's name, and now covers phone numbers too |
 | 15 | Safe Browsing v4 and VirusTotal public API terms (non-commercial use) | **Open** | Check they're fine for a hackathon demo |

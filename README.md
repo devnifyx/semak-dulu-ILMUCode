@@ -177,7 +177,7 @@ SUPABASE_SERVICE_ROLE_KEY=
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
 DEVICE_HASH_SALT=
-STATS_EXCLUDED_DEVICE_IDS=   # optional: your own devices' IDs, from /statistik?peranti=1
+STATS_EXCLUDED_DEVICE_IDS=   # optional: your own devices' IDs, from /statistik?peranti=1 (simpler: open /?pembangun=1 once on each of your devices)
 ```
 
 ### Install and run
@@ -201,7 +201,7 @@ Paste [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) i
 
 | What | Command | Status |
 |---|---|---|
-| Unit and route tests (rules, extract, redact, score, explain, pipeline, SSRF guard, link checks, rate limits, stats, API request rules) | `npm test` | **Works now** (297 tests, all network mocked) |
+| Unit and route tests (rules, extract, redact, score, explain, pipeline, SSRF guard, link checks, rate limits, stats, API request rules) | `npm test` | **Works now** (299 tests, all network mocked) |
 | Accuracy eval, offline (rules + local link checks, no credit spent) | `npm run eval` | **Works now** |
 | Accuracy eval, live (real ILMU + link services; reads `.env.local`, spends a little credit) | `EVAL_LIVE=1 npm run eval` | **Works now** |
 | ILMU API smoke test (local only) | `cd prebuild && node --env-file=.env.local ilmu-test.mjs [screenshot.png]` | **Works now** |

@@ -164,6 +164,8 @@ PLAN §2 counts "real users (unique devices, excluding mine)". The mechanism isn
 
 **Decided (28 Nov): option 1**, implemented in `lib/stats.ts` as `STATS_EXCLUDED_DEVICE_IDS`: raw device IDs, hashed on the server with `DEVICE_HASH_SALT` and filtered out. Get a phone's or laptop's ID by opening `/statistik?peranti=1` on it. Checks before 1 Dec 2026 (Malaysia time) are never counted either, so testing doesn't pollute the numbers.
 
+**Added (1 Dec 2026): developer devices.** Opening `/?pembangun=1` once on a phone or laptop marks it (localStorage); its checks are then sent with `developer: true` and **not written to `checks` at all**, and its feedback isn't sent (docs/API.md). This is the simpler way: no ID copying, no Vercel change, no redeploy. `/?pembangun=0` unmarks it, and `/statistik?peranti=1` says whether the device is marked. `STATS_EXCLUDED_DEVICE_IDS` still works for checks logged before a device was marked.
+
 ### 1.8 Retention: Needs confirmation
 
 Rows contain no personal content, but a retention end date should still be decided (e.g. delete after the January 2027 finals). Tracked in PLAN §13.

@@ -28,6 +28,9 @@ const Body = z
     // The same message again in the other language (BM/EN switch on the result screen): already
     // counted once, so it isn't logged again.
     recheck: z.literal(true).optional(),
+    // A device the developer marked with ?pembangun=1: their own tests, not real use, so not logged.
+    // Trusting the client is fine here: the flag can only remove the sender's own check.
+    developer: z.literal(true).optional(),
   })
   .refine((b) => (b.text === undefined) !== (b.image === undefined), "exactly one of text or image")
   .refine((b) => (b.source === "screenshot") === (b.image !== undefined), "screenshot source requires image");
@@ -93,7 +96,7 @@ export async function POST(request: Request) {
 
   const parsed = Body.safeParse(json);
   if (!parsed.success) return error(400, "invalid_input", "invalid_input", lang);
-  const { source, deviceId, recheck } = parsed.data;
+  const { source, deviceId, recheck, developer } = parsed.data;
 
   // Screenshot: check the bytes, then read the text. The image is never stored.
   let text: string;
@@ -124,7 +127,7 @@ export async function POST(request: Request) {
       { text, lang, source, deviceId },
       { explain: explainWithinBudget, analyzeLinks, hashDevice },
     );
-    if (!recheck) after(() => logCheck(row));
+    if (!recheck && !developer) after(() => logCheck(row));
     const speechToken = signSpeech(speechText(response, lang), lang) ?? undefined;
     return Response.json({ ...response, ...(extractedText ? { extractedText } : {}), ...(speechToken ? { speechToken } : {}) });
   } catch (err) {

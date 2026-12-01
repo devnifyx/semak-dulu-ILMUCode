@@ -76,8 +76,16 @@ describe("POST /api/check", () => {
     expect(mocks.logCheck).not.toHaveBeenCalled();
   });
 
+  it("answers a check from a developer device (?pembangun=1) without logging it", async () => {
+    const response = await check(post("/api/check", { text: SCAM, source: "paste", lang: "ms", developer: true }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ verdict: "bahaya" });
+    expect(mocks.logCheck).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["recheck: false", { text: "hai", source: "paste", lang: "ms", recheck: false }],
+    ["developer: false", { text: "hai", source: "paste", lang: "ms", developer: false }],
     ["not JSON", "{oops"],
     ["neither text nor image", { source: "paste", lang: "ms" }],
     ["both text and image", { text: "hai", image: PNG, source: "screenshot", lang: "ms" }],
