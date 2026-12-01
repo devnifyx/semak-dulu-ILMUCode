@@ -553,120 +553,126 @@ export function Checker() {
             </section>
           </div>
 
-          {notice && (
-            <div id="notis" role="alert" className={styles.notice}>
-              <InfoIcon size={28} />
-              <p>
-                {notice.title && (
-                  <>
-                    <strong>{t[notice.title]}</strong>
-                    <br />
-                  </>
-                )}
-                {t[notice.body]}
-              </p>
-            </div>
-          )}
-
-          <div className={styles.inputCard}>
-            {/* Paste comes first: copy in WhatsApp → Tampal → SEMAK, top to bottom (steps above). */}
-            <button type="button" className={styles.paste} onClick={paste}>
-              <ClipboardIcon size={26} />
-              {t.paste}
-            </button>
-
-            <div className={styles.field}>
-              <div className={styles.fieldHeader}>
-                <label htmlFor="mesej" className={styles.label}>
-                  {t.label}
-                </label>
-                {text.length > 0 && (
-                  <button type="button" className={styles.clearButton} onClick={clearText} aria-label={t.clearAria}>
-                    <XIcon size={18} />
-                    {t.clear}
-                  </button>
-                )}
-              </div>
-              <textarea
-                id="mesej"
-                ref={textareaRef}
-                className={fieldProblem || text.trim().length > MAX_TEXT ? styles.textareaInvalid : styles.textarea}
-                placeholder={t.placeholder}
-                value={text}
-                onChange={(e) => {
-                  setText(e.target.value);
-                  if (fieldProblem) setFieldProblem(null);
-                }}
-                onPaste={() => {
-                  // Long-press → Paste (the usual iPhone route): clear help and show SEMAK.
-                  textSource.current = "paste";
-                  setNotice(null);
-                  setFieldProblem(null);
-                  focusCheckButton();
-                }}
-                aria-invalid={fieldProblem ? true : undefined}
-                aria-describedby={fieldProblem ? "ralat-mesej" : notice ? "notis" : undefined}
-              />
-              <div className={styles.fieldMeta}>
-                {text.trim().length > 0 && text.trim().length <= MAX_TEXT ? (
-                  <span className={styles.readyCue}>
-                    <CheckIcon size={18} />
-                    {t.readyToCheck}
-                  </span>
-                ) : (
-                  <span />
-                )}
-                <span className={text.trim().length > MAX_TEXT ? styles.countOver : styles.count}>
-                  {t.charCount(text.length, MAX_TEXT)}
-                </span>
-              </div>
-              {fieldProblem && (
-                <p id="ralat-mesej" role="alert" className={styles.fieldError}>
-                  <CircleAlertIcon />
-                  {t[fieldProblem]}
+          {/* Computers: the message box and SEMAK on the right; the other ways (screenshot, number) under
+              "Cara guna" on the left, so both columns reach the bottom. Phones: one column in this order. */}
+          <div className={styles.formMain}>
+            {notice && (
+              <div id="notis" role="alert" className={styles.notice}>
+                <InfoIcon size={28} />
+                <p>
+                  {notice.title && (
+                    <>
+                      <strong>{t[notice.title]}</strong>
+                      <br />
+                    </>
+                  )}
+                  {t[notice.body]}
                 </p>
-              )}
+              </div>
+            )}
+
+            <div className={styles.inputCard}>
+              {/* Paste comes first: copy in WhatsApp → Tampal → SEMAK, top to bottom (steps above). */}
+              <button type="button" className={styles.paste} onClick={paste}>
+                <ClipboardIcon size={26} />
+                {t.paste}
+              </button>
+
+              <div className={styles.field}>
+                <div className={styles.fieldHeader}>
+                  <label htmlFor="mesej" className={styles.label}>
+                    {t.label}
+                  </label>
+                  {text.length > 0 && (
+                    <button type="button" className={styles.clearButton} onClick={clearText} aria-label={t.clearAria}>
+                      <XIcon size={18} />
+                      {t.clear}
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  id="mesej"
+                  ref={textareaRef}
+                  className={fieldProblem || text.trim().length > MAX_TEXT ? styles.textareaInvalid : styles.textarea}
+                  placeholder={t.placeholder}
+                  value={text}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    if (fieldProblem) setFieldProblem(null);
+                  }}
+                  onPaste={() => {
+                    // Long-press → Paste (the usual iPhone route): clear help and show SEMAK.
+                    textSource.current = "paste";
+                    setNotice(null);
+                    setFieldProblem(null);
+                    focusCheckButton();
+                  }}
+                  aria-invalid={fieldProblem ? true : undefined}
+                  aria-describedby={fieldProblem ? "ralat-mesej" : notice ? "notis" : undefined}
+                />
+                <div className={styles.fieldMeta}>
+                  {text.trim().length > 0 && text.trim().length <= MAX_TEXT ? (
+                    <span className={styles.readyCue}>
+                      <CheckIcon size={18} />
+                      {t.readyToCheck}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <span className={text.trim().length > MAX_TEXT ? styles.countOver : styles.count}>
+                    {t.charCount(text.length, MAX_TEXT)}
+                  </span>
+                </div>
+                {fieldProblem && (
+                  <p id="ralat-mesej" role="alert" className={styles.fieldError}>
+                    <CircleAlertIcon />
+                    {t[fieldProblem]}
+                  </p>
+                )}
+              </div>
             </div>
+
+            <button
+              ref={checkRef}
+              type="button"
+              className={text.trim().length > 0 ? `${styles.primary} ${styles.primaryReady}` : styles.primary}
+              onClick={checkText}
+            >
+              <SearchIcon size={28} />
+              {t.check}
+            </button>
           </div>
 
-          <button
-            ref={checkRef}
-            type="button"
-            className={text.trim().length > 0 ? `${styles.primary} ${styles.primaryReady}` : styles.primary}
-            onClick={checkText}
-          >
-            <SearchIcon size={28} />
-            {t.check}
-          </button>
+          <div className={styles.formMore}>
+            <p className={styles.or} aria-hidden="true">
+              {t.or}
+            </p>
 
-          <p className={styles.or} aria-hidden="true">
-            {t.or}
-          </p>
+            <button type="button" className={styles.secondary} onClick={() => fileRef.current?.click()}>
+              <ImageIcon size={26} />
+              <span className={styles.secondaryLabels}>
+                <span>{t.upload}</span>
+                <span className={styles.secondaryHint}>{t.uploadHint}</span>
+              </span>
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => void checkScreenshot(e.target.files?.[0])}
+            />
 
-          <button type="button" className={styles.secondary} onClick={() => fileRef.current?.click()}>
-            <ImageIcon size={26} />
-            <span className={styles.secondaryLabels}>
-              <span>{t.upload}</span>
-              <span className={styles.secondaryHint}>{t.uploadHint}</span>
-            </span>
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={(e) => void checkScreenshot(e.target.files?.[0])}
-          />
+            <button type="button" className={styles.numberLink} onClick={() => openNumberCheck("idle")}>
+              <PhoneIcon size={22} />
+              {t.numberLink}
+            </button>
 
-          <button type="button" className={styles.numberLink} onClick={() => openNumberCheck("idle")}>
-            <PhoneIcon size={22} />
-            {t.numberLink}
-          </button>
-
-          <p className={styles.privacy}>
-            <LockIcon size={20} />
-            {t.privacy}
-          </p>
+            <p className={styles.privacy}>
+              <LockIcon size={20} />
+              {t.privacy}
+            </p>
+          </div>
         </main>
       )}
 

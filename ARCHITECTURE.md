@@ -231,7 +231,7 @@ Two Postgres tables, `checks` (one row per check: verdict, score, rule IDs, doma
 | `/statistik` | Public usage counters (proof for the judges). |
 | `/share` | Web Share Target receiver (Android). |
 
-- **Any screen size** (1 Dec 2026): phones get one column (up to 480 px); tablets (768 px and up) a wider single column; computers (1024 px and up) two columns: on the welcome screen words left and drawing right, on the form the "Cara guna" strip left and the message box right, on the result the explanation, tips and feedback left and the warning signs and links right (a result with nothing for the right side stays one 760 px column). The number and checking screens stay a centred 600 px column. Phone reading order is unchanged.
+- **Any screen size** (1 Dec 2026): phones get one column (up to 480 px); tablets (768 px and up) a wider single column; computers (1024 px and up) two columns: on the welcome screen words left and drawing right, on the form the "Cara guna" strip with the screenshot and number options left and the message box with SEMAK right (both columns end level), on the result the explanation, tips and feedback left and the warning signs and links right (a result with nothing for the right side stays one 760 px column). The number and checking screens stay a centred 600 px column. Phone reading order is unchanged.
 - **BM by default** with an EN toggle; strings in `lib/i18n/{ms,en}.ts`.
 - **Accessibility:** ≥ 18 px base font, high-contrast verdict colours plus an icon and a word (never colour alone).
 - **Two phone flows (the parents use both):**

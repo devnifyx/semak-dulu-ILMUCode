@@ -717,6 +717,12 @@
    The same screens on wider displays (judges and family may open the link on a laptop).
    Phones keep the single column above. */
 
+/* The form's column wrappers only matter on computers; on phones their children sit in one column. */
+.formMain,
+.formMore {
+  display: contents;
+}
+
 /* The number and checking screens stay a comfortable reading width on any display. */
 .narrow {
   width: 100%;
@@ -786,26 +792,38 @@
 
   .form {
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  }
-
-  .form > * {
-    grid-column: 2;
+    grid-template-rows: auto 1fr;
+    row-gap: 24px;
   }
 
   .form > .intro {
     grid-column: 1;
-    grid-row: 1 / span 9;
-    position: sticky;
-    top: 24px;
+    grid-row: 1;
   }
 
-  .welcome > .numberLink,
-  .form > .numberLink {
+  .formMain,
+  .formMore {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .formMain {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .formMore {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .welcome > .numberLink {
     justify-self: center;
   }
 
   .form .textarea,
   .form .textareaInvalid {
-    height: 200px;
+    height: 260px;
   }
 }
