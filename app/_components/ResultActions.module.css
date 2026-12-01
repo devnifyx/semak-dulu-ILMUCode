@@ -48,3 +48,16 @@
   color: var(--color-primary);
   font-weight: 700;
 }
+
+/* The share button and its note join the result's two-button grid directly, so the note
+   ("Hanya keputusan dikongsi, bukan mesej anda.") runs as one centred line under both buttons. */
+.shareStack {
+  display: contents;
+}
+
+.shareNote {
+  grid-column: 1 / -1;
+  justify-content: center;
+  text-align: center;
+  margin-top: -4px;
+}

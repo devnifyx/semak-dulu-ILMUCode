@@ -166,13 +166,14 @@ export function ShareButton({ result, lang, t }: { result: CheckResponse; lang: 
     }
   }
 
+  // shareStack: the note spans under both buttons instead of squeezing under this one (Result's grid).
   return (
-    <div className={styles.stack}>
+    <div className={styles.shareStack}>
       <button type="button" className={styles.action} onClick={() => void share()}>
         <ShareIcon />
         {t.share}
       </button>
-      <p className={copied ? styles.noteSuccess : styles.note} role="status">
+      <p className={`${copied ? styles.noteSuccess : styles.note} ${styles.shareNote}`} role="status">
         {copied && <CheckIcon size={18} />}
         {copied ? t.shareCopied : t.shareNote}
       </p>
