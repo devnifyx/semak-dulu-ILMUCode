@@ -5,7 +5,7 @@
 }
 
 .container {
-  max-width: 1100px;
+  max-width: 1584px; /* matches the check screens: 1680px less their 48px side padding */
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -523,5 +523,13 @@
 
   .dayLabel {
     font-size: 13px;
+  }
+}
+
+/* Computers: same near-full width and side margins as the check screens. */
+@media (min-width: 1024px) {
+  .page {
+    padding-left: 48px;
+    padding-right: 48px;
   }
 }

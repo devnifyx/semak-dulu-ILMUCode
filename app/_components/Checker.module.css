@@ -752,10 +752,12 @@
 /* Computers: two columns. Welcome: words and buttons left, drawing right.
    Form: the "how to" left (stays in view), the message box and buttons right. */
 @media (min-width: 1024px) {
+  /* Near the screen edges (the developer asked for full width), capped on very wide monitors so
+     lines of text stay readable. */
   .page {
-    --page-max: 1120px;
-    padding-left: 40px;
-    padding-right: 40px;
+    --page-max: 1680px;
+    padding-left: 48px;
+    padding-right: 48px;
   }
 
   .welcome,
