@@ -82,8 +82,14 @@ export function Result({
   ]);
   const hasMarks = segments.some((s) => s.marked);
   const showExtracted = Boolean(result.extractedText) && !hasMarks;
-  // Anything for the right-hand column on a computer? If not, the result stays one narrower column.
+  // Warning signs, links or screenshot text go in the right-hand column on a computer. With none of
+  // them (e.g. "Tiada tanda") the feedback card moves there, so the result still fills the width.
   const hasSide = result.reasons.length > 0 || result.links.length > 0 || showExtracted;
+  const feedback = (
+    <div className={styles.o7}>
+      <Feedback checkId={result.id} t={t} record={!developer} />
+    </div>
+  );
   const numbers = [
     ...result.accounts.map((n) => ({ ...n, kind: "account" as const })),
     ...result.phones.map((n) => ({ ...n, kind: "phone" as const })),
@@ -112,7 +118,7 @@ export function Result({
   }
 
   return (
-    <main className={`${styles.result} ${TONE[result.verdict]} ${hasSide ? "" : styles.resultNarrow}`} lang={lang}>
+    <main className={`${styles.result} ${TONE[result.verdict]}`} lang={lang}>
       <button type="button" className={styles.back} onClick={onCheckAnother}>
         <ArrowLeftIcon />
         {t.again}
@@ -146,7 +152,7 @@ export function Result({
 
       {/* Phones: one column in reading order (the o1–o9 classes). Computers: explanation and
           advice on the left, warning signs and links on the right. */}
-      <div className={hasSide ? styles.columns : styles.columnsSingle}>
+      <div className={styles.columns}>
         <div className={styles.colMain}>
           <section className={`${styles.card} ${styles.o1}`}>
             <CardHead icon={<MessageIcon size={22} />}>{t.whatHappening}</CardHead>
@@ -210,10 +216,9 @@ export function Result({
             </section>
           )}
 
-          <div className={styles.o7}>
-            <Feedback checkId={result.id} t={t} record={!developer} />
-          </div>
+          {hasSide && feedback}
         </div>
+        {!hasSide && <div className={styles.colSide}>{feedback}</div>}
         {hasSide && (
           <div className={styles.colSide}>
             {result.reasons.length > 0 && (
