@@ -41,17 +41,16 @@ function Choice({
 }
 
 // record: false on a developer device, whose check wasn't logged; the buttons still respond.
+// Answers can be changed freely; nothing is sent until "Hantar", which sends both in one request.
 export function Feedback({ checkId, t, record }: { checkId: string; t: (typeof UI)["ms" | "en"]; record: boolean }) {
   const [helpful, setHelpful] = useState<Answer>(null);
   const [scam, setScam] = useState<Answer>(null);
+  const [sent, setSent] = useState(false);
 
-  function answerHelpful(value: boolean) {
-    setHelpful(value);
-    if (record) void send(checkId, { helpful: value });
-  }
-  function answerScam(value: boolean) {
-    setScam(value);
-    if (record) void send(checkId, { actuallyScam: value });
+  function submit() {
+    if (helpful === null) return;
+    if (record) void send(checkId, { helpful, ...(scam !== null ? { actuallyScam: scam } : {}) });
+    setSent(true);
   }
 
   return (
@@ -59,21 +58,31 @@ export function Feedback({ checkId, t, record }: { checkId: string; t: (typeof U
       <h2 id="maklum-balas" className={styles.h2Small}>
         {t.feedbackH}
       </h2>
-      <div className={styles.choices}>
-        <Choice label={t.yes} icon={<ThumbsUpIcon size={22} />} pressed={helpful === true} onClick={() => answerHelpful(true)} />
-        <Choice label={t.no} icon={<ThumbsDownIcon size={22} />} pressed={helpful === false} onClick={() => answerHelpful(false)} />
-      </div>
-      {helpful !== null && (
+      {sent ? (
+        <p className={styles.noteSuccess} role="status">
+          <CheckIcon size={18} />
+          {t.thanks}
+        </p>
+      ) : (
         <>
-          <p className={styles.text}>{t.scamQ}</p>
           <div className={styles.choices}>
-            <Choice label={t.scamYes} pressed={scam === true} onClick={() => answerScam(true)} />
-            <Choice label={t.scamNo} pressed={scam === false} onClick={() => answerScam(false)} />
+            <Choice label={t.yes} icon={<ThumbsUpIcon size={22} />} pressed={helpful === true} onClick={() => setHelpful(true)} />
+            <Choice label={t.no} icon={<ThumbsDownIcon size={22} />} pressed={helpful === false} onClick={() => setHelpful(false)} />
           </div>
-          <p className={styles.noteSuccess} role="status">
-            <CheckIcon size={18} />
-            {t.thanks}
-          </p>
+          {helpful !== null && (
+            <>
+              <p className={styles.text}>
+                {t.scamQ} <span className={styles.muted}>{t.optional}</span>
+              </p>
+              <div className={styles.choices}>
+                <Choice label={t.scamYes} pressed={scam === true} onClick={() => setScam(scam === true ? null : true)} />
+                <Choice label={t.scamNo} pressed={scam === false} onClick={() => setScam(scam === false ? null : false)} />
+              </div>
+              <button type="button" className={styles.submit} onClick={submit}>
+                {t.feedbackSubmit}
+              </button>
+            </>
+          )}
         </>
       )}
     </section>

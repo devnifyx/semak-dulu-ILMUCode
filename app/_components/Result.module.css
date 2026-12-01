@@ -593,6 +593,24 @@
   color: var(--color-surface);
 }
 
+/* "Hantar" under the feedback answers: the card's one main action. */
+.submit {
+  min-height: 60px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-cta);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-weight: 700;
+  font-size: 21px;
+  cursor: pointer;
+}
+
+.submit:hover {
+  background: var(--gradient-primary-hover);
+}
+
 .disclaimer {
   display: flex;
   gap: 12px;

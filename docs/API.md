@@ -151,7 +151,7 @@ Response (illustrative):
 
 ### `POST /api/feedback`
 
-Records 👍/👎 and optional "actually a scam?" feedback for a check.
+Records 👍/👎 and optional "actually a scam?" feedback for a check. The app sends it once, when the user taps **Hantar** (Submit) after choosing, with both answers in the same request.
 
 #### Request (proposed)
 
