@@ -500,7 +500,12 @@ export function Checker() {
 
       {phase.kind === "idle" && (
         <main className={`${styles.main} ${styles.form}`}>
+          {/* Inside the intro so it sits above the title on a phone and at the top of the left column on a computer. */}
           <div className={styles.intro}>
+            <button type="button" className={styles.back} onClick={() => goTo("welcome")}>
+              <ArrowLeftIcon />
+              {t.back}
+            </button>
             <h1 className={styles.title}>{t.h1}</h1>
             <p className={styles.lead}>{t.formSub}</p>
             <section className={styles.howTo} aria-labelledby="cara-guna">
