@@ -683,10 +683,6 @@
 .o9 { order: 9; }
 
 @media (min-width: 768px) {
-  .quickActions {
-    max-width: 640px;
-  }
-
   .again {
     align-self: center;
     width: min(100%, 480px);
@@ -695,6 +691,13 @@
 
 /* Computers: two columns under the full-width verdict banner. */
 @media (min-width: 1024px) {
+  /* The two buttons at a comfortable width on the left, and the share note beside them on the
+     same row (ResultActions.module.css), so the row fills the width. */
+  .quickActions {
+    grid-template-columns: repeat(2, minmax(0, 300px)) minmax(0, 1fr);
+    align-items: center;
+  }
+
   .columns {
     order: 1;
     display: grid;

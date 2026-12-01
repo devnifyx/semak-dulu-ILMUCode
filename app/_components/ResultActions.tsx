@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { UI } from "@/lib/i18n";
 import { pickVoice, shareText, speechParts, speechText } from "@/lib/resultText";
 import type { CheckResponse, Lang } from "@/lib/types";
-import { CheckIcon, ShareIcon, SpeakerIcon, StopIcon } from "./icons";
+import { CheckIcon, LockIcon, ShareIcon, SpeakerIcon, StopIcon } from "./icons";
 import styles from "./ResultActions.module.css";
 
 type Texts = (typeof UI)[Lang];
@@ -174,7 +174,7 @@ export function ShareButton({ result, lang, t }: { result: CheckResponse; lang: 
         {t.share}
       </button>
       <p className={`${copied ? styles.noteSuccess : styles.note} ${styles.shareNote}`} role="status">
-        {copied && <CheckIcon size={18} />}
+        {copied ? <CheckIcon size={18} /> : <LockIcon size={18} />}
         {copied ? t.shareCopied : t.shareNote}
       </p>
     </div>
