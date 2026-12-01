@@ -115,7 +115,10 @@ export const UI = {
     shareCopied: "Keputusan disalin. Tampal dalam WhatsApp keluarga.",
     shareIntro: "Saya dapat satu mesej yang mencurigakan. Saya sudah semak dengan SemakDulu.",
     shareVerdict: "Keputusan:",
-    shareAsk: "Boleh tolong tengokkan atau telefon saya?",
+    // The family can't see the message (it is never shared), so ask for a call, not a "look".
+    shareAsk: "Boleh telefon saya sekejap? Saya nak tanya dulu sebelum buat apa-apa.",
+    // Labelled, so the link isn't mistaken for the suspicious message itself.
+    shareLink: (url: string) => `SemakDulu (untuk semak mesej penipuan): ${url}`,
     disclaimer:
       "SemakDulu membantu anda menyemak, tetapi bukan jaminan. Jika ragu-ragu, telefon bank anda guna nombor di belakang kad, atau NSRC",
   },
@@ -231,7 +234,8 @@ export const UI = {
     shareCopied: "Result copied. Paste it in your family’s WhatsApp chat.",
     shareIntro: "I got a suspicious message and checked it with SemakDulu.",
     shareVerdict: "Result:",
-    shareAsk: "Can you take a look, or call me?",
+    shareAsk: "Can you give me a quick call? I’d like to ask you before I do anything.",
+    shareLink: (url: string) => `SemakDulu (to check scam messages): ${url}`,
     disclaimer:
       "SemakDulu helps you check, but it is not a guarantee. If unsure, call your bank using the number on the back of your card, or NSRC",
   },

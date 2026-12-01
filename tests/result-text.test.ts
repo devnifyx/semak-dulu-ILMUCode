@@ -40,6 +40,11 @@ describe("shareText (ask your family)", () => {
     expect(text.trim().endsWith("https://semakdulu.example/")).toBe(true);
   });
 
+  it("asks for a call and labels the link, so it isn't mistaken for the suspicious message", () => {
+    expect(text).toContain("Boleh telefon saya sekejap? Saya nak tanya dulu sebelum buat apa-apa.\n\nSemakDulu (untuk semak mesej penipuan): https://semakdulu.example/");
+    expect(shareText(result, "en", "https://x/")).toContain("SemakDulu (to check scam messages): https://x/");
+  });
+
   it("never includes the explanation or anything taken from the message", () => {
     expect(text).not.toContain("maybank2u-sahkan");
     expect(text).not.toContain(result.explanation);

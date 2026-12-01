@@ -44,7 +44,8 @@ export function shareText(result: ResultForText, lang: Lang, appUrl: string): st
     ...(reasons.length ? ["", t.signsFound + ":", ...reasons] : []),
     "",
     t.shareAsk,
-    appUrl,
+    "",
+    t.shareLink(appUrl),
   ].join("\n");
 }
 
