@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
   consumeIlmuBudget: vi.fn(),
   readScreenshot: vi.fn(),
+  readQrPhoto: vi.fn(),
   explain: vi.fn(),
   logCheck: vi.fn(),
   saveFeedback: vi.fn(),
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/server", () => ({ after: (task: () => unknown) => task() }));
 vi.mock("@/lib/ratelimit", () => ({ checkRateLimit: mocks.checkRateLimit, consumeIlmuBudget: mocks.consumeIlmuBudget }));
 vi.mock("@/lib/llm/ocr", () => ({ readScreenshot: mocks.readScreenshot }));
+vi.mock("@/lib/llm/qrPhoto", () => ({ readQrPhoto: mocks.readQrPhoto }));
 vi.mock("@/lib/llm/explain", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/llm/explain")>()),
   explain: mocks.explain,
@@ -55,6 +57,7 @@ beforeEach(() => {
   mocks.consumeIlmuBudget.mockResolvedValue(true);
   mocks.explain.mockResolvedValue({ explanation: "Ini penipuan.", tips: ["Jangan klik"], aiRisk: "medium", aiUsed: true });
   mocks.readScreenshot.mockResolvedValue({ ok: true, text: SCAM });
+  mocks.readQrPhoto.mockResolvedValue({ text: "", sticker: false });
   mocks.saveFeedback.mockResolvedValue("saved");
 });
 
@@ -91,6 +94,10 @@ describe("POST /api/check", () => {
     ["both text and image", { text: "hai", image: PNG, source: "screenshot", lang: "ms" }],
     ["an image without source screenshot", { image: PNG, source: "paste", lang: "ms" }],
     ["text with source screenshot", { text: "hai", source: "screenshot", lang: "ms" }],
+    ["a QR's content without a screenshot", { text: "hai", source: "paste", lang: "ms", qr: "https://x.example" }],
+    ["an empty QR content", { image: PNG, source: "screenshot", lang: "ms", qr: "  " }],
+    ["a QR source without text", { image: PNG, source: "qr", lang: "ms" }],
+    ["qrSticker outside a QR check", { text: "hai", source: "paste", lang: "ms", qrSticker: true }],
     ["an unknown field", { text: "hai", source: "paste", lang: "ms", extra: 1 }],
     ["a bad source", { text: "hai", source: "email", lang: "ms" }],
     ["a bad language", { text: "hai", source: "paste", lang: "zh" }],
@@ -162,6 +169,69 @@ describe("POST /api/check", () => {
     expect((await check(post("/api/check", body))).status).toBe(422);
     mocks.readScreenshot.mockResolvedValueOnce({ ok: false, reason: "unavailable" });
     expect((await check(post("/api/check", body))).status).toBe(503);
+  });
+});
+
+describe("POST /api/check: QR codes", () => {
+  const QR_LINK = "http://maybank2u-sahkan.xyz/login";
+
+  it("checks a scanned QR code's content as text (source qr) and logs it as qr", async () => {
+    const response = await check(post("/api/check", { text: QR_LINK, source: "qr", lang: "ms" }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).links).toEqual([expect.objectContaining({ url: QR_LINK })]);
+    expect(mocks.logCheck).toHaveBeenCalledWith(expect.objectContaining({ source: "qr" }));
+  });
+
+  it("adds a QR code found in a screenshot to the text read from it, so its link is checked", async () => {
+    const response = await check(post("/api/check", { image: PNG, source: "screenshot", lang: "ms", qr: QR_LINK }));
+    const body = await response.json();
+    expect(body.extractedText).toBe(`${SCAM}\n${QR_LINK}`);
+    expect(body.links).toEqual([expect.objectContaining({ url: QR_LINK })]);
+  });
+
+  it("reads the QR photo with ilmu-vision: words near the code are checked, a sticker raises the verdict", async () => {
+    mocks.readQrPhoto.mockResolvedValueOnce({ text: "Bayar parkir di sini", sticker: true });
+    const response = await check(post("/api/check", { text: "https://parkir.example/bayar", source: "qr", lang: "ms", image: PNG }));
+    const body = await response.json();
+    expect(mocks.readQrPhoto).toHaveBeenCalledOnce();
+    expect(body.extractedText).toBe("https://parkir.example/bayar\nBayar parkir di sini");
+    expect(body.reasons).toEqual(expect.arrayContaining([expect.objectContaining({ ruleId: "qr_sticker" })]));
+    expect(body.verdict).not.toBe("tiada_tanda");
+    expect(mocks.logCheck).toHaveBeenCalledWith(expect.objectContaining({ source: "qr", rule_ids: expect.arrayContaining(["qr_sticker"]) }));
+  });
+
+  it("checks the QR content alone when the photo can't be used (bad file, no budget, vision down)", async () => {
+    const qr = { text: "https://parkir.example/bayar", source: "qr", lang: "ms" };
+    const fake = `data:image/png;base64,${Buffer.from("not a png").toString("base64")}`;
+    expect((await check(post("/api/check", { ...qr, image: fake }))).status).toBe(200);
+    expect(mocks.readQrPhoto).not.toHaveBeenCalled();
+
+    mocks.consumeIlmuBudget.mockResolvedValueOnce(false);
+    expect((await check(post("/api/check", { ...qr, image: PNG }))).status).toBe(200);
+    expect(mocks.readQrPhoto).not.toHaveBeenCalled();
+
+    mocks.readQrPhoto.mockResolvedValueOnce(null);
+    const down = await (await check(post("/api/check", { ...qr, image: PNG }))).json();
+    expect(down.extractedText).toBeUndefined();
+    expect(down.verdict).toBe("tiada_tanda");
+  });
+
+  it("keeps a sticker finding on a language-switch recheck (qrSticker, raises only)", async () => {
+    const body = await (await check(post("/api/check", { text: "https://parkir.example/bayar", source: "qr", lang: "en", recheck: true, qrSticker: true }))).json();
+    expect(body.reasons).toEqual([expect.objectContaining({ ruleId: "qr_sticker", title: "The QR code looks like a stuck-on sticker" })]);
+    expect(body.verdict).toBe("berhati_hati");
+    expect(mocks.readQrPhoto).not.toHaveBeenCalled();
+  });
+
+  it("still checks the QR when the picture has no readable text or vision is unavailable", async () => {
+    const body = { image: PNG, source: "screenshot", lang: "ms", qr: QR_LINK };
+    mocks.readScreenshot.mockResolvedValueOnce({ ok: false, reason: "unreadable" });
+    expect((await (await check(post("/api/check", body))).json()).extractedText).toBe(QR_LINK);
+
+    mocks.consumeIlmuBudget.mockResolvedValueOnce(false);
+    const overBudget = await check(post("/api/check", body));
+    expect(overBudget.status).toBe(200);
+    expect((await overBudget.json()).extractedText).toBe(QR_LINK);
   });
 });
 

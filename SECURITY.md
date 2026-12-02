@@ -57,6 +57,7 @@
 | Data | Stored? | Where |
 |---|---|---|
 | Message text, OCR text, screenshot image | **Never** (processed in memory only) | — |
+| QR code picture and its content ("Imbas kod QR") | **Never.** The code is read on the phone (jsQR, no network). For a link or text QR, its content and the resized photo are sent for checking; the photo goes to `ilmu-vision` (words around the code, stuck-on sticker; approved by the developer 2 Dec) and is never stored or logged. Payment and Wi-Fi codes aren't sent at all | — |
 | Words from the message that set off a rule (`highlights`) | **Never** stored or logged. Returned to the requesting client only, to mark them in the user's own message (rendered as plain text, never HTML; links stay non-clickable) | — |
 | Full phone / IC / bank account numbers | **Never** stored or logged. Account and phone numbers are returned to the requesting client only, for the number-check copy button (it opens PDRM's Semak Mule page, where the user pastes the number; no number is sent there by us) | — |
 | Verdict, score, rule IDs, source, language, AI used, latency | Yes | Supabase `checks` |
@@ -80,7 +81,7 @@ Before text goes to ILMU, `lib/redact.ts` masks IC numbers (`YYMMDD-PB-####`) an
 |---|---|---|
 | ILMU (`ilmu-mini-v3.3`) | Redacted message text + triggered signal list | Inference in Malaysia; per ILMU docs, requests aren't used for training |
 | ILMU (`ilmu-tts-v2.1`) | Our own result text only (verdict, explanation, tips), never the message; only text signed by `/api/check` | Optional; the phone's voice is used when it fails |
-| ILMU (`ilmu-vision-v1.3`) | The resized screenshot image | Screenshots can't be redacted before OCR, so the image itself may contain personal data. The check screen says "Mesej dan gambar anda tidak disimpan" / "Your messages and pictures are not stored"; the image is never stored or logged, and the extracted text goes only back to the requesting phone |
+| ILMU (`ilmu-vision-v1.3`) | The resized screenshot image, or the photo of a scanned QR code | Screenshots can't be redacted before OCR, so the image itself may contain personal data. The check screen says "Mesej dan gambar anda tidak disimpan" / "Your messages and pictures are not stored"; the image is never stored or logged, and the extracted text goes only back to the requesting phone |
 | Google Safe Browsing v4 (Lookup API) | Full URLs found in the message | |
 | URLhaus (abuse.ch) | Full URLs found in the message (`POST /v1/url/`, exact-URL lookup) | Free Community API under abuse.ch fair use; non-commercial |
 | VirusTotal v3 | URL **lookup only** (`GET /urls/{id}`); never submit new URLs for scanning | Submitted URLs become visible to the VirusTotal community and may contain personal tokens |

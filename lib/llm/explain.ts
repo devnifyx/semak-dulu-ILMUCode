@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { TEMPLATE } from "../i18n";
-import type { AiRisk, Lang, Verdict } from "../types";
+import type { AiRisk, Lang, Source, Verdict } from "../types";
 import { chat } from "./ilmu";
 
 export const EXPLAIN_MODEL = "ilmu-mini-v3.3";
@@ -22,7 +22,8 @@ Peraturan:
 3. Tulis dalam Bahasa Malaysia yang mudah. Ayat pendek, tiada jargon. Penjelasan 2 hingga 4 ayat.
 4. Jangan sekali-kali kata mesej itu "selamat", "sah", "tulen", "asli" atau "pasti bukan scam". Jika tiada tanda bahaya, kata "tiada tanda bahaya yang jelas".
 5. Balas HANYA dengan JSON, tanpa teks lain:
-{"ai_risk": "low" | "medium" | "high", "explanation": "<2-4 ayat>", "tips": ["<tindakan 1>", "<tindakan 2>"]}`,
+{"ai_risk": "low" | "medium" | "high", "explanation": "<2-4 ayat>", "tips": ["<tindakan 1>", "<tindakan 2>"]}
+6. Jika "sumber" ialah kod_qr, teks itu dibaca daripada kod QR (mungkin pada poster, pelekat, meja kedai atau mesej). Nilai tanda penipuan kod QR: pautan ke halaman log masuk atau bayaran, pautan pendek yang menyembunyikan destinasi, nama domain yang tidak sepadan dengan jenama atau organisasi yang disebut, tuntutan hadiah, bayaran parkir, saman atau denda, dan kod QR yang ditampal sebagai pelekat. Sebut "kod QR" dalam penjelasan.`,
   en: `You are the "SemakDulu" safety assistant. Your job: explain the scam risk of a message to older people in Malaysia.
 
 Rules:
@@ -31,7 +32,8 @@ Rules:
 3. Write in simple English. Short sentences, no jargon. The explanation is 2 to 4 sentences. The message itself may be in Malay.
 4. Never say the message is "safe", "real", "genuine", "legitimate" or "definitely not a scam". If there are no red flags, say "no clear red flags".
 5. Reply ONLY with JSON, no other text:
-{"ai_risk": "low" | "medium" | "high", "explanation": "<2-4 sentences>", "tips": ["<action 1>", "<action 2>"]}`,
+{"ai_risk": "low" | "medium" | "high", "explanation": "<2-4 sentences>", "tips": ["<action 1>", "<action 2>"]}
+6. If "source" is qr_code, the text was read from a QR code (perhaps on a poster, a sticker, a shop counter or in a message). Judge QR scam signs: a link to a login or payment page, a short link hiding where it goes, a domain that doesn't match the brand or organisation named, prize claims, parking payments, summonses or fines, and a QR code stuck on as a sticker. Mention "QR code" in the explanation.`,
 };
 
 const VERDICT_WORDS: Record<Lang, Record<Verdict, string>> = {
@@ -47,7 +49,8 @@ const OutputSchema = z.object({
 
 export type Explanation = { explanation: string; tips: string[]; aiRisk: AiRisk | null; aiUsed: boolean };
 
-export function buildUserPrompt(redactedText: string, signals: string[], verdict: Verdict, lang: Lang): string {
+// source "qr": the text came from a QR code, so the model looks for QR-specific scam signs (rule 6).
+export function buildUserPrompt(redactedText: string, signals: string[], verdict: Verdict, lang: Lang, source?: Source): string {
   const boundary = randomUUID().slice(0, 8);
   // Neutralise fake opening/closing tags a scammer might include to escape the wrapper.
   const safe = redactedText.replace(new RegExp(`</?${TAG}[^>]*>`, "gi"), "[tag]");
@@ -55,6 +58,7 @@ export function buildUserPrompt(redactedText: string, signals: string[], verdict
   return [
     `${verdictKey}: ${VERDICT_WORDS[lang][verdict]}`,
     `${signalsKey}: ${signals.length ? JSON.stringify(signals) : "[]"}`,
+    ...(source === "qr" ? [lang === "ms" ? "sumber: kod_qr" : "source: qr_code"] : []),
     "",
     `<${TAG} id="${boundary}">`,
     safe,
@@ -121,12 +125,13 @@ export async function explain(input: {
   signals: string[];
   verdict: Verdict;
   lang: Lang;
+  source?: Source;
 }): Promise<Explanation> {
   const result = await chat({
     model: EXPLAIN_MODEL,
     messages: [
       { role: "system", content: SYSTEM[input.lang] },
-      { role: "user", content: buildUserPrompt(input.redactedText, input.signals, input.verdict, input.lang) },
+      { role: "user", content: buildUserPrompt(input.redactedText, input.signals, input.verdict, input.lang, input.source) },
     ],
     maxTokens: EXPLAIN_MAX_TOKENS,
     timeoutMs: EXPLAIN_TIMEOUT_MS,

@@ -263,3 +263,15 @@ export const GlobeIcon = (p: IconProps) => (
     <path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20" />
   </Icon>
 );
+
+export const QrIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <path d="M14 14h3v3" />
+    <path d="M21 14v.01" />
+    <path d="M14 21h3" />
+    <path d="M21 17v4h-4" />
+  </Icon>
+);

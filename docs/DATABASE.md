@@ -60,7 +60,7 @@ erDiagram
 | `id` | `uuid` | no | `gen_random_uuid()` | Check ID, returned to the client for feedback |
 | `created_at` | `timestamptz` | no | `now()` | |
 | `device_hash` | `text` | yes | — | `sha256(deviceId + DEVICE_HASH_SALT)`, hex. Null if the client sent no device ID |
-| `source` | `text` | no | — | `paste` \| `screenshot` \| `share` |
+| `source` | `text` | no | — | `paste` \| `screenshot` \| `share` \| `qr` (`qr` added by migration 0004) |
 | `lang` | `text` | no | — | `ms` \| `en` |
 | `verdict` | `text` | no | — | `bahaya` \| `berhati_hati` \| `tiada_tanda` (stable IDs, never renamed) |
 | `score` | `int` | no | — | 0–100 (summed weights, capped at 100) |
@@ -209,7 +209,7 @@ All localStorage access is wrapped in try/catch (private browsing can throw).
 - Migrations are plain SQL files in `supabase/migrations/`, numbered `0001_…sql`, `0002_…sql`, committed with the code change that needs them.
 - **Apply:** paste into the Supabase SQL editor for this hackathon, or use the Supabase CLI (`supabase db push`). Which one: Needs confirmation (the CLI adds a tool and a login).
 - **Never edit a migration that has been applied;** add a new one.
-- **Applied so far** (in order): `0001_init.sql`, `0002_official_sites.sql`, `0003_service_role_grants.sql`. 0003 grants `service_role` only what the app uses (checks: select, insert; feedback: select, insert, update; official_sites: select). Newer Supabase projects don't expose SQL-created tables to the Data API by default, so without it every request fails with `42501 permission denied`. The public roles (`anon`, `authenticated`) get no grants.
+- **Applied so far** (in order): `0001_init.sql`, `0002_official_sites.sql`, `0003_service_role_grants.sql`. **To apply:** `0004_qr_source.sql` (2 Dec 2026) widens the `source` check to allow `qr` ("Imbas kod QR"); until it runs, QR checks still work but their row is refused, so they aren't counted. 0003 grants `service_role` only what the app uses (checks: select, insert; feedback: select, insert, update; official_sites: select). Newer Supabase projects don't expose SQL-created tables to the Data API by default, so without it every request fails with `42501 permission denied`. The public roles (`anon`, `authenticated`) get no grants.
 - Every migration updates this document and gets a CHANGELOG entry.
 - The only seed data is `official_sites` (migration 0002), one row per line; `tests/helpers/official-sites-seed.ts` reads those lines so offline tests and the eval use the same list. Test messages live in `fixtures/test-set.jsonl` and is used only by `scripts/eval.test.ts`, never inserted into the database.
 - Supabase free-tier projects may pause after a period of inactivity; check the current policy before judging (9–14 Dec) and the January finals. Needs confirmation.

@@ -6,6 +6,7 @@ import { checkImageDataUrl } from "@/lib/image";
 import { analyzeLinks } from "@/lib/links/analyze";
 import { explain, templateExplanation } from "@/lib/llm/explain";
 import { readScreenshot } from "@/lib/llm/ocr";
+import { readQrPhoto } from "@/lib/llm/qrPhoto";
 import { runCheck } from "@/lib/pipeline";
 import { checkRateLimit, consumeIlmuBudget } from "@/lib/ratelimit";
 import { speechText } from "@/lib/resultText";
@@ -22,7 +23,7 @@ const Body = z
   .strictObject({
     text: z.string().optional(),
     image: z.string().optional(),
-    source: z.enum(["paste", "share", "screenshot"]),
+    source: z.enum(["paste", "share", "screenshot", "qr"]),
     lang: z.enum(["ms", "en"]),
     deviceId: z.uuid().optional(),
     // The same message again in the other language (BM/EN switch on the result screen): already
@@ -31,9 +32,24 @@ const Body = z
     // A device the developer marked with ?pembangun=1: their own tests, not real use, so not logged.
     // Trusting the client is fine here: the flag can only remove the sender's own check.
     developer: z.literal(true).optional(),
+    // The content of a QR code the phone found inside the screenshot (app/_components/scanQr.ts),
+    // so a link hidden in a QR gets the same link checks. Untrusted, never stored, like the text.
+    qr: z.string().trim().min(1).max(2_000).optional(),
+    // A language-switch recheck of a QR result whose photo looked like a stuck-on sticker: the
+    // photo isn't sent again, so the client says so. Trusting it is fine: it can only raise risk.
+    qrSticker: z.literal(true).optional(),
   })
-  .refine((b) => (b.text === undefined) !== (b.image === undefined), "exactly one of text or image")
-  .refine((b) => (b.source === "screenshot") === (b.image !== undefined), "screenshot source requires image");
+  // screenshot: an image, no text. qr: the code's text, plus optionally its photo for ilmu-vision.
+  // paste / share: text only.
+  .refine(
+    (b) =>
+      b.source === "screenshot"
+        ? b.image !== undefined && b.text === undefined
+        : b.text !== undefined && (b.image === undefined || b.source === "qr"),
+    "text and image don't match the source",
+  )
+  .refine((b) => b.qr === undefined || b.source === "screenshot", "qr only comes with a screenshot")
+  .refine((b) => b.qrSticker === undefined || b.source === "qr", "qrSticker only comes with a QR check");
 
 const MESSAGES = {
   invalid_input: { ms: "Permintaan tidak sah. Sila cuba lagi.", en: "Invalid request. Please try again." },
@@ -101,30 +117,54 @@ export async function POST(request: Request) {
   // Screenshot: check the bytes, then read the text. The image is never stored.
   let text: string;
   let extractedText: string | undefined;
-  if (parsed.data.image !== undefined) {
+  let qrPhoto: { sticker: boolean } | undefined;
+  if (source === "screenshot" && parsed.data.image !== undefined) {
     const image = checkImageDataUrl(parsed.data.image);
     if (!image.ok) {
       if (image.reason === "too_large") return error(413, "payload_too_large", "image_too_large", lang);
       return error(415, "unsupported_media_type", "unsupported_media_type", lang);
     }
-    if (!(await consumeIlmuBudget("vision"))) return error(503, "vision_unavailable", "vision_unavailable", lang);
-    const ocr = await readScreenshot(image.dataUrl);
-    if (!ocr.ok) {
+    const qr = parsed.data.qr;
+    const ocr = (await consumeIlmuBudget("vision"))
+      ? await readScreenshot(image.dataUrl)
+      : ({ ok: false, reason: "unavailable" } as const);
+    if (ocr.ok) text = qr ? `${ocr.text}\n${qr}` : ocr.text;
+    // A picture of just a QR code has no text to read, and vision may be down or over budget:
+    // the QR's content alone is still worth checking.
+    else if (qr) text = qr;
+    else {
       return ocr.reason === "unreadable"
         ? error(422, "unreadable_image", "unreadable_image", lang)
         : error(503, "vision_unavailable", "vision_unavailable", lang);
     }
-    text = ocr.text.slice(0, MAX_TEXT);
+    text = text.slice(0, MAX_TEXT);
     extractedText = text;
   } else {
     text = (parsed.data.text ?? "").trim();
     if (!text) return error(400, "invalid_input", "empty", lang);
     if (text.length > MAX_TEXT) return error(413, "payload_too_large", "payload_too_large", lang);
+    if (source === "qr") {
+      if (parsed.data.qrSticker) qrPhoto = { sticker: true };
+      // The QR's photo: ilmu-vision reads the words around the code and looks for a stuck-on
+      // sticker (lib/llm/qrPhoto.ts). Never stored. A bad photo, a spent budget or a vision
+      // failure doesn't block the check: the QR's own content is checked without it.
+      const image = parsed.data.image === undefined ? null : checkImageDataUrl(parsed.data.image);
+      if (image?.ok && (await consumeIlmuBudget("vision"))) {
+        const photo = await readQrPhoto(image.dataUrl);
+        if (photo) {
+          if (photo.sticker) qrPhoto = { sticker: true };
+          if (photo.text) {
+            text = `${text}\n${photo.text}`.slice(0, MAX_TEXT);
+            extractedText = text;
+          }
+        }
+      }
+    }
   }
 
   try {
     const { response, row } = await runCheck(
-      { text, lang, source, deviceId },
+      { text, lang, source, deviceId, ...(qrPhoto ? { qrPhoto } : {}) },
       { explain: explainWithinBudget, analyzeLinks, hashDevice },
     );
     if (!recheck && !developer) after(() => logCheck(row));

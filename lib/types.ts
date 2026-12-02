@@ -1,7 +1,7 @@
 // Shared types. Verdict and rule IDs are stored in the database: never rename them (AGENTS.md §3).
 export type Lang = "ms" | "en";
 export type Verdict = "bahaya" | "berhati_hati" | "tiada_tanda";
-export type Source = "paste" | "screenshot" | "share";
+export type Source = "paste" | "screenshot" | "share" | "qr";
 export type AiRisk = "low" | "medium" | "high";
 
 export type Reason = { ruleId: string; title: string; detail: string };

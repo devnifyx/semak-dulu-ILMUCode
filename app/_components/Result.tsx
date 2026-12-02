@@ -60,6 +60,7 @@ export function Result({
   result,
   lang,
   message,
+  fromQr,
   developer,
   onCheckAnother,
 }: {
@@ -67,6 +68,8 @@ export function Result({
   lang: Lang;
   // The message that was checked (or the text read from the screenshot), kept only in this tab.
   message: string;
+  // The check was of a scanned QR code: its link is "in the QR code", not "in the message".
+  fromQr?: boolean;
   // A developer device (?pembangun=1): its check wasn't logged, so feedback has nothing to attach to.
   developer: boolean;
   onCheckAnother: () => void;
@@ -260,7 +263,7 @@ export function Result({
 
             {result.links.length > 0 && (
               <section id="pautan" className={`${styles.card} ${styles.o4}`}>
-                <CardHead icon={<LinkIcon size={22} />}>{t.linksH}</CardHead>
+                <CardHead icon={<LinkIcon size={22} />}>{fromQr ? t.linksHQr : t.linksH}</CardHead>
                 <p className={styles.linksWarn}>{t.linksWarn}</p>
                 {/* Shown as plain text, never as links (SECURITY.md §6.3). */}
                 {result.links.map((link) => (

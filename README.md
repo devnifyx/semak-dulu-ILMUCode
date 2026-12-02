@@ -26,6 +26,7 @@ Built for the **ILMUcode: Jom Bina Hackathon** (YTL AI Labs, 1–8 Dec 2026). Fi
 | Android + iPhone friendly: big "Tampal" paste button, Add to Home Screen | Must | Done locally (28 Nov) |
 | Usage stats page `/statistik` (no message text stored) | Must | Done locally (28 Nov) |
 | Screenshot upload → OCR with `ilmu-vision-v1.3` | Should | Done locally (28 Nov) |
+| **Imbas kod QR:** a QR code is read on the phone (jsQR) and its link gets the full link checks; payment and Wi-Fi QR codes get advice; a QR inside a screenshot is checked too | Could | Done (2 Dec) |
 | VirusTotal + domain age, BM/EN toggle, number check for bank accounts and phone numbers, from a result or straight from the home screen (opens PDRM's Semak Mule), Android Share Target | Should | Done locally (28–29 Nov) |
 | Feedback buttons, accuracy eval | Should | Done locally (28 Nov) |
 | The user's message shown with the warning words marked (e.g. "**dibekukan**", "**Rekod.rar**", "**buka di komputer**") | Could | Done locally (29 Nov) |
@@ -77,9 +78,9 @@ Deterministic rules and link checks produce a risk score that sets the verdict. 
 
 | Model | Job | Safeguards |
 |---|---|---|
-| `ilmu-mini-v3.3` | Explains the verdict in simple BM or English (JSON mode, 2–4 sentences + tips) | Message wrapped as untrusted data with a random boundary tag; output validated with `zod`; any "safe / genuine" claim in the explanation or tips → template; 8 s timeout |
+| `ilmu-mini-v3.3` | Explains the verdict in simple BM or English (JSON mode, 2–4 sentences + tips); told when the text came from a QR code, so it looks for QR scam signs | Message wrapped as untrusted data with a random boundary tag; output validated with `zod`; any "safe / genuine" claim in the explanation or tips → template; 8 s timeout |
 | `ilmu-tts-v2.1` | Reads the result aloud in a natural Malay (or English) voice, on every phone | Speaks only text the server wrote and signed (verdict, explanation, tips), never the message; falls back to the phone's own voice; replays are free |
-| `ilmu-vision-v1.3` | Reads the text out of a WhatsApp screenshot | Image resized on the phone (≤ 1600 px, ≤ 2 MB), checked by magic bytes, never stored; "no text" pictures get a clear error instead of a result |
+| `ilmu-vision-v1.3` | Reads the text out of a WhatsApp screenshot, and looks at a scanned QR code's photo: the words printed around the code ("Imbas untuk tuntut hadiah RM500") and whether the code is a **sticker stuck over another one**, a common QR scam | Image resized on the phone (≤ 1600 px, ≤ 2 MB), checked by magic bytes, never stored; "no text" pictures get a clear error instead of a result; a QR sticker can only raise the verdict one level, never decide it |
 
 All three share a global daily budget (300 explanations, 100 screenshots, 40 readouts) so the hackathon's RM 20 credit can't be drained.
 
@@ -122,7 +123,7 @@ TODO (Day 6): re-run on the real, redacted test set from the family's own messag
 | Tests | `vitest` 5.1.2 + `scripts/eval.test.ts` |
 | Link reputation | Google Safe Browsing v4, URLhaus (abuse.ch, exact-URL lookup), VirusTotal v3 (lookup only), RDAP |
 
-Runtime dependencies: `next`, `react`, `react-dom`, `zod`, `server-only`. Exact versions are pinned in `package.json`.
+Runtime dependencies: `next`, `react`, `react-dom`, `zod`, `server-only`, `jsqr` (reads QR codes on the phone; no network). Exact versions are pinned in `package.json`.
 
 ---
 
@@ -193,7 +194,7 @@ Other scripts: `npm run lint`, `npm run build`, `npm start`. In the Claude deskt
 
 ### Database setup
 
-Paste [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) into the Supabase SQL editor and run it, then [`0002_official_sites.sql`](supabase/migrations/0002_official_sites.sql) and [`0003_service_role_grants.sql`](supabase/migrations/0003_service_role_grants.sql) (lets the server's key use the tables). They create the `checks`, `feedback` and `official_sites` tables (the last one filled with 20 brands and their real websites), all with row-level security on and no public policies (the app uses the service-role key on the server only). Without Supabase the app still works, but the "not the official site" check is off. To browse the tables in a desktop client such as DBeaver, connect as PostgreSQL through the dashboard's **Connect → Session pooler** details with `sslmode=require`. Details: [docs/DATABASE.md](docs/DATABASE.md).
+Paste [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) into the Supabase SQL editor and run it, then [`0002_official_sites.sql`](supabase/migrations/0002_official_sites.sql) [`0003_service_role_grants.sql`](supabase/migrations/0003_service_role_grants.sql) (lets the server's key use the tables) and [`0004_qr_source.sql`](supabase/migrations/0004_qr_source.sql) (allows QR checks). They create the `checks`, `feedback` and `official_sites` tables (the last one filled with 20 brands and their real websites), all with row-level security on and no public policies (the app uses the service-role key on the server only). Without Supabase the app still works, but the "not the official site" check is off. To browse the tables in a desktop client such as DBeaver, connect as PostgreSQL through the dashboard's **Connect → Session pooler** details with `sslmode=require`. Details: [docs/DATABASE.md](docs/DATABASE.md).
 
 ---
 
@@ -201,7 +202,7 @@ Paste [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) i
 
 | What | Command | Status |
 |---|---|---|
-| Unit and route tests (rules, extract, redact, score, explain, pipeline, SSRF guard, link checks, rate limits, stats, API request rules) | `npm test` | **Works now** (303 tests, all network mocked) |
+| Unit and route tests (rules, extract, redact, score, explain, pipeline, SSRF guard, link checks, rate limits, stats, API request rules) | `npm test` | **Works now** (323 tests, all network mocked) |
 | Accuracy eval, offline (rules + local link checks, no credit spent) | `npm run eval` | **Works now** |
 | Accuracy eval, live (real ILMU + link services; reads `.env.local`, spends a little credit) | `EVAL_LIVE=1 npm run eval` | **Works now** |
 | ILMU API smoke test (local only) | `cd prebuild && node --env-file=.env.local ilmu-test.mjs [screenshot.png]` | **Works now** |

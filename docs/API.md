@@ -56,11 +56,13 @@ Runs a scam check on message text **or** a screenshot.
 type CheckRequest = {
   text?: string;                       // message text; exactly one of text | image
   image?: string;                      // data URL: "data:image/(png|jpeg|webp);base64,..."
-  source: "paste" | "screenshot" | "share";
+  source: "paste" | "screenshot" | "share" | "qr";
   lang: "ms" | "en";
   deviceId?: string;                   // UUID from localStorage; hashed server-side, never stored raw
   recheck?: true;                      // the same message again after a BM/EN switch on the result screen; not logged again
   developer?: true;                    // sent from a device marked with /?pembangun=1 (the developer's own); not logged
+  qr?: string;                         // only with image: a QR code's content found in the screenshot on the phone
+  qrSticker?: true;                    // only with source "qr": a language-switch recheck of a result whose photo showed a stuck-on sticker
 };
 ```
 
@@ -71,7 +73,9 @@ type CheckRequest = {
 | `text` / `image` | Exactly one present |
 | `text` | 1–5,000 characters after trimming |
 | `image` | Data URL; ≤ 2 MB decoded; PNG/JPEG/WebP by magic bytes; the client resizes to ≤ 1,600 px on the long side first. Base64 adds ~33%, so the request is ~2.7 MB at most (Vercel's request body limit: Needs confirmation, believed to be 4.5 MB) |
-| `source` | Enum; `screenshot` requires `image`; `paste`/`share` require `text` |
+| `source` | Enum; `screenshot` requires `image` (no `text`); `paste`/`share` require `text` (no `image`); `qr` requires `text` and may add `image`, the QR's photo, which `ilmu-vision` reads for the words around the code and a stuck-on sticker (reason `qr_sticker`, raises the verdict one level at most; skipped without the vision budget or with a bad photo, the QR text is still checked). `qr` = the content of a QR code read on the phone with "Imbas kod QR" (`app/_components/scanQr.ts`, jsQR); payment and Wi-Fi QR codes get advice on the phone and are never sent |
+| `qr` | Optional, only with `image` (1–2,000 characters). A QR code the phone found inside the screenshot; its content is added to the text read from the picture so its link gets the same checks. If the picture has no readable text, or vision is unavailable or over budget, the QR content alone is checked instead of returning 422/503. Untrusted and never stored, like the message |
+| `qrSticker` | Optional, only `true` and only with `source: "qr"`. The QR photo isn't sent again on a language-switch recheck, so the client carries the sticker finding over; trusted because it can only raise the verdict |
 | `lang` | Enum |
 | `deviceId` | Optional UUID v4 |
 | `recheck` | Optional, only `true`. The check runs as usual (rate limits and ILMU budget apply) but no `checks` row is written, so a language switch isn't counted twice. The client keeps the first check's `id` for feedback |

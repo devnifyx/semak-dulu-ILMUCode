@@ -6,15 +6,17 @@ import type { Explanation } from "./llm/explain";
 import { maskAccountForDisplay, maskPhoneForDisplay, phoneForCheck, redact } from "./redact";
 import type { LinkAnalysis } from "./links/analyze";
 import { evaluateRules, linkHits, matchedPhrases, reasonsFor } from "./rules";
+import { QR_STICKER } from "./qr";
 import { escalate, scoreHits } from "./score";
 import type { CheckResponse, Lang, Source, Verdict } from "./types";
 
 // ARCHITECTURE.md §4, steps 4–10 for text input.
 const MAX_PHONES = 3;
-export type CheckInput = { text: string; lang: Lang; source: Source; deviceId?: string };
+// qrPhoto: what ilmu-vision saw in the photo of a scanned QR code (lib/llm/qrPhoto.ts), if anything.
+export type CheckInput = { text: string; lang: Lang; source: Source; deviceId?: string; qrPhoto?: { sticker: boolean } };
 
 export type PipelineDeps = {
-  explain: (input: { redactedText: string; signals: string[]; verdict: Verdict; lang: Lang }) => Promise<Explanation>;
+  explain: (input: { redactedText: string; signals: string[]; verdict: Verdict; lang: Lang; source?: Source }) => Promise<Explanation>;
   analyzeLinks: (urls: string[]) => Promise<LinkAnalysis[]>;
   hashDevice: (deviceId: string | undefined) => string | null;
   now?: () => number;
@@ -30,18 +32,23 @@ export async function runCheck(
 
   const found = extract(input.text);
   const links = await deps.analyzeLinks(found.urls);
-  const hits = [...evaluateRules(input.text, found), ...linkHits(links)];
+  // A stuck-on QR sticker is an AI finding: weight 0 (it doesn't move the rules' score) but it is
+  // shown as a reason and raises the verdict one level, like the explainer's ai_risk "high".
+  const sticker = input.qrPhoto?.sticker === true;
+  const hits = [...evaluateRules(input.text, found), ...linkHits(links), ...(sticker ? [{ id: QR_STICKER, weight: 0, hard: false }] : [])];
   const { score, verdict: ruleVerdict } = scoreHits(hits);
   const reasons = reasonsFor(hits, input.lang);
 
-  // Only redacted text goes to ILMU (SECURITY.md §3.2).
+  // Only redacted text goes to ILMU (SECURITY.md §3.2). After a sticker raise the explainer is
+  // given the raised verdict, so its words match the banner (live QR test, 2 Dec).
   const explained = await deps.explain({
     redactedText: redact(input.text, found),
     signals: reasons.map((r) => r.title),
-    verdict: ruleVerdict,
+    verdict: sticker ? escalate(ruleVerdict, "high") : ruleVerdict,
     lang: input.lang,
+    source: input.source,
   });
-  const verdict = escalate(ruleVerdict, explained.aiRisk);
+  const verdict = escalate(ruleVerdict, sticker ? "high" : explained.aiRisk);
 
   const id = (deps.newId ?? randomUUID)();
   const response: CheckResponse = {

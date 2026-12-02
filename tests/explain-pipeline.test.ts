@@ -81,6 +81,12 @@ describe("buildUserPrompt", () => {
     expect(prompt.match(/<\/mesej_tidak_dipercayai/g)).toHaveLength(1);
     expect(prompt).toContain("[tag]");
   });
+
+  it("tells ILMU when the text came from a QR code, so it looks for QR scam signs", () => {
+    expect(buildUserPrompt("https://x.example", [], "berhati_hati", "ms", "qr")).toContain("sumber: kod_qr");
+    expect(buildUserPrompt("https://x.example", [], "berhati_hati", "en", "qr")).toContain("source: qr_code");
+    expect(buildUserPrompt("https://x.example", [], "berhati_hati", "ms", "paste")).not.toContain("kod_qr");
+  });
 });
 
 describe("explain fallback", () => {
@@ -162,5 +168,30 @@ describe("runCheck", () => {
       { explain: async () => ({ explanation: "e", tips: [], aiRisk: "high", aiUsed: true }), analyzeLinks: noLinkSignals, hashDevice: () => null },
     );
     expect(response.verdict).toBe("berhati_hati");
+  });
+
+  it("shows a stuck-on QR sticker as a reason and raises the verdict one level, no more", async () => {
+    const quiet = async (input: { verdict: string }) => ({ explanation: input.verdict, tips: [], aiRisk: "low" as const, aiUsed: true });
+    const explainSpy = vi.fn(quiet);
+    const { response, row } = await runCheck(
+      { text: "https://parkir.example/bayar", lang: "ms", source: "qr", qrPhoto: { sticker: true } },
+      { explain: explainSpy, analyzeLinks: noLinkSignals, hashDevice: () => null },
+    );
+    expect(response.verdict).toBe("berhati_hati"); // tiada_tanda by the rules, raised one level
+    expect(response.score).toBe(0); // the sticker doesn't add to the rules' score
+    expect(response.reasons).toEqual([expect.objectContaining({ ruleId: "qr_sticker", title: "Kod QR kelihatan seperti pelekat yang ditampal" })]);
+    expect(row.rule_ids).toEqual(["qr_sticker"]);
+    expect(explainSpy.mock.calls[0][0]).toMatchObject({
+      source: "qr",
+      verdict: "berhati_hati", // the raised verdict, so the explanation matches the banner
+      signals: ["Kod QR kelihatan seperti pelekat yang ditampal"],
+    });
+
+    // With the explainer also saying "high", it is still only one level.
+    const { response: both } = await runCheck(
+      { text: "https://parkir.example/bayar", lang: "ms", source: "qr", qrPhoto: { sticker: true } },
+      { explain: async () => ({ explanation: "e", tips: [], aiRisk: "high", aiUsed: true }), analyzeLinks: noLinkSignals, hashDevice: () => null },
+    );
+    expect(both.verdict).toBe("berhati_hati");
   });
 });

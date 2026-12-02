@@ -20,11 +20,14 @@ import {
   InfoIcon,
   LockIcon,
   PhoneIcon,
+  QrIcon,
   SearchIcon,
   XIcon,
 } from "./icons";
 import { CheckingShield, HeroIllustration } from "./illustrations";
 import { NotAnImageError, toUploadDataUrl } from "./resizeImage";
+import { readQrFromImage } from "./scanQr";
+import { classifyQr, QR_STICKER } from "@/lib/qr";
 import { IosInstallHint } from "./IosInstallHint";
 import { Result } from "./Result";
 import { DEVICE_ID_KEY } from "./storageKeys";
@@ -43,10 +46,10 @@ type Phase =
   | { kind: "welcome" }
   | { kind: "idle" }
   | { kind: "number"; from: "welcome" | "idle" }
-  | { kind: "checking"; image: boolean }
+  | { kind: "checking"; image: boolean; qr?: boolean }
   // text: the message that was checked (or the text read from a screenshot), kept only in this
   // tab so a BM/EN switch can check it again in the new language.
-  | { kind: "result"; result: CheckResponse; lang: Lang; text: string };
+  | { kind: "result"; result: CheckResponse; lang: Lang; text: string; qr?: boolean };
 type FieldProblem = "errEmpty" | "errTooLong";
 type ResultPhase = Extract<Phase, { kind: "result" }>;
 
@@ -78,6 +81,9 @@ const NOTICES = {
   imgUnreadable: { title: "imgUnreadableTitle", body: "imgUnreadable" },
   imgUnavailable: { title: "imgUnavailableTitle", body: "imgUnavailable" },
   imgNotImage: { title: "imgNotImageTitle", body: "imgNotImage" },
+  qrNotFound: { title: "qrNotFoundTitle", body: "qrNotFound" },
+  qrPayment: { title: "qrPaymentTitle", body: "qrPayment" },
+  qrWifi: { title: "qrWifiTitle", body: "qrWifi" },
   shared: { title: "sharedTitle", body: "sharedBody" },
 } satisfies Record<string, Notice>;
 
@@ -135,6 +141,7 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const qrRef = useRef<HTMLInputElement>(null);
   const checkRef = useRef<HTMLButtonElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const textSource = useRef<"paste" | "share">("paste");
@@ -253,8 +260,9 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    const qr = body.source === "qr";
     setProgressStep(0);
-    setPhase({ kind: "checking", image });
+    setPhase({ kind: "checking", image, qr });
     try {
       const res = await fetch("/api/check", {
         method: "POST",
@@ -266,15 +274,18 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
       if (res.ok) {
         const fresh = (await res.json()) as CheckResponse;
         const result = recheckOf ? { ...fresh, id: recheckOf.id } : fresh;
-        const checked = typeof body.text === "string" ? body.text : (result.extractedText ?? "");
-        const shown: ResultPhase = { kind: "result", result, lang: checkLang, text: checked };
+        // A QR check may come back with the words ilmu-vision read around the code (extractedText),
+        // so the result marks those too.
+        const checked =
+          typeof body.text === "string" && !(qr && result.extractedText) ? body.text : (result.extractedText ?? "");
+        const shown: ResultPhase = { kind: "result", result, lang: checkLang, text: checked, qr };
         lastResult.current = shown;
         setPhase(shown);
         showScreen("result", recheckOf ? "replace" : "push");
         window.scrollTo(0, 0);
         // The language was switched while this check ran: check again in the new one.
         const now = readLang();
-        if (now !== checkLang && checked) recheck({ result, text: checked }, now);
+        if (now !== checkLang && checked) recheck({ result, text: checked, qr }, now);
         return;
       }
       setPhase({ kind: "idle" });
@@ -298,9 +309,16 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
 
   // A result is in one language. Switching BM/EN on the result screen checks the same message
   // again in the new language (FR-13).
-  function recheck(shown: { result: CheckResponse; text: string }, newLang: Lang) {
+  function recheck(shown: { result: CheckResponse; text: string; qr?: boolean }, newLang: Lang) {
     textSource.current = "paste";
-    void submit({ text: shown.text, source: "paste", recheck: true }, false, { id: shown.result.id, text: shown.text }, newLang);
+    // The QR photo isn't sent again, so a stuck-on sticker it showed is carried over (raises only).
+    const sticker = shown.qr && shown.result.reasons.some((r) => r.ruleId === QR_STICKER);
+    void submit(
+      { text: shown.text, source: shown.qr ? "qr" : "paste", recheck: true, ...(sticker ? { qrSticker: true } : {}) },
+      false,
+      { id: shown.result.id, text: shown.text },
+      newLang,
+    );
   }
 
   function chooseLang(code: Lang) {
@@ -331,18 +349,49 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     void submit({ text: trimmed, source: textSource.current }, false);
   }
 
-  // Picking a screenshot starts the check straight away (one tap fewer for older users).
+  // A notice raised from a button lower down: bring it into view, or a phone user wouldn't see it.
+  function showNotice(next: Notice) {
+    setNotice(next);
+    setTimeout(() => document.getElementById("notis")?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
+  }
+
+  // Picking a screenshot starts the check straight away (one tap fewer for older users). A QR code
+  // inside it (e.g. a "scan to claim" picture) is read on the phone and its link checked too.
   async function checkScreenshot(file: File | undefined) {
     if (fileRef.current) fileRef.current.value = ""; // allow choosing the same file again
     if (!file) return;
     setNotice(null);
     setFieldProblem(null);
     try {
+      const found = classifyQr(await readQrFromImage(file));
+      const qr = found.kind === "link" || found.kind === "text" ? found.text : undefined;
       const image = await toUploadDataUrl(file);
-      await submit({ image, source: "screenshot" }, true);
+      await submit({ image, source: "screenshot", ...(qr ? { qr } : {}) }, true);
     } catch (err) {
-      setNotice(err instanceof NotAnImageError ? NOTICES.imgNotImage : NOTICES.server);
+      showNotice(err instanceof NotAnImageError ? NOTICES.imgNotImage : NOTICES.server);
     }
+  }
+
+  // "Imbas kod QR": read the code on the phone, then check what it holds. A link or text goes
+  // through the normal check, with the photo so ilmu-vision can read the words around the code
+  // and spot a stuck-on sticker; a payment or Wi-Fi code gets advice instead, since there is no
+  // message or link to check.
+  async function checkQr(file: File | undefined) {
+    if (qrRef.current) qrRef.current.value = "";
+    if (!file) return;
+    setNotice(null);
+    setFieldProblem(null);
+    const content = classifyQr(await readQrFromImage(file));
+    if (content.kind === "empty") return showNotice(NOTICES.qrNotFound);
+    if (content.kind === "payment") return showNotice(NOTICES.qrPayment);
+    if (content.kind === "wifi") return showNotice(NOTICES.qrWifi);
+    let image: string | undefined;
+    try {
+      image = await toUploadDataUrl(file); // resized like a screenshot (≤ 1600 px, ≤ 2 MB)
+    } catch {
+      // Can't prepare the photo: the QR's content is still checked on its own.
+    }
+    void submit({ text: content.text, source: "qr", ...(image ? { image } : {}) }, false);
   }
 
   // Shown live under the box, so the user sees which kind it is before tapping.
@@ -498,7 +547,14 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
       </header>
 
       {phase.kind === "result" && (
-        <Result result={phase.result} lang={phase.lang} message={phase.text} developer={developer} onCheckAnother={checkAnother} />
+        <Result
+          result={phase.result}
+          lang={phase.lang}
+          message={phase.text}
+          fromQr={phase.qr}
+          developer={developer}
+          onCheckAnother={checkAnother}
+        />
       )}
 
       {phase.kind === "welcome" && (
@@ -578,10 +634,10 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
         <main className={styles.checking} role="status" aria-live="polite">
           <div className={styles.checkingCard}>
             <CheckingShield ringClassName={styles.ring} />
-            <h1 className={styles.title}>{phase.image ? t.checkingImage : t.checking}</h1>
+            <h1 className={styles.title}>{phase.image ? t.checkingImage : phase.qr ? t.checkingQr : t.checking}</h1>
             <p className={styles.muted}>{t.wait}</p>
             <ol className={styles.progressSteps}>
-              {[phase.image ? t.stepReadingImg : t.stepReadingText, t.stepCheckingLinks, t.stepWritingExplain].map((label, i) => {
+              {[phase.image ? t.stepReadingImg : phase.qr ? t.stepReadingQr : t.stepReadingText, t.stepCheckingLinks, t.stepWritingExplain].map((label, i) => {
                 const state = i < progressStep ? "done" : i === progressStep ? "active" : "pending";
                 return (
                   <li key={label} className={styles[`progress_${state}`]}>
@@ -735,6 +791,16 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
               hidden
               onChange={(e) => void checkScreenshot(e.target.files?.[0])}
             />
+
+            <button type="button" className={styles.secondary} onClick={() => qrRef.current?.click()}>
+              <QrIcon size={26} />
+              <span className={styles.secondaryLabels}>
+                <span>{t.qrScan}</span>
+                <span className={styles.secondaryHint}>{t.qrHint}</span>
+              </span>
+            </button>
+            {/* No capture attribute: phones then offer both the camera and the photo library. */}
+            <input ref={qrRef} type="file" accept="image/*" hidden onChange={(e) => void checkQr(e.target.files?.[0])} />
 
             <button type="button" className={styles.numberLink} onClick={() => openNumberCheck("idle")}>
               <PhoneIcon size={22} />

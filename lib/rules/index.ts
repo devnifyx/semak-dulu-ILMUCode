@@ -1,5 +1,6 @@
 import type { Extracted } from "../extract";
 import { LINK_SIGNAL_BY_ID } from "../links/signals";
+import { QR_SIGNALS } from "../qr";
 import type { Lang, Reason } from "../types";
 import { RULES, type Rule } from "./rules";
 
@@ -26,7 +27,7 @@ export function evaluateRules(text: string, found: Extracted): RuleHit[] {
 // Wording for text rules and link signals alike (both are "warning signs" to the user).
 export function reasonsFor(hits: RuleHit[], lang: Lang): Reason[] {
   return hits.flatMap((hit) => {
-    const source = RULES.find((r) => r.id === hit.id) ?? LINK_SIGNAL_BY_ID.get(hit.id);
+    const source = RULES.find((r) => r.id === hit.id) ?? LINK_SIGNAL_BY_ID.get(hit.id) ?? QR_SIGNALS.get(hit.id);
     return source ? [{ ruleId: hit.id, title: source.title[lang], detail: source.detail[lang] }] : [];
   });
 }
