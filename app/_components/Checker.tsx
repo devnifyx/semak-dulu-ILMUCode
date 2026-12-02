@@ -816,7 +816,7 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
       )}
 
       <footer className={styles.footer}>
-        {/* The result screen already ends with this advice (its disclaimer); don't say it twice. */}
+        {/* The result screen already shows this advice under its verdict; don't say it twice. */}
         {phase.kind !== "result" && (
           <>
             {t.footer} <strong>997</strong>.

@@ -665,7 +665,8 @@
 
 /* --- Layout on wider screens ---------------------------------------------------------------
    Phones: the column wrappers vanish (display: contents) and the o1–o9 order keeps the reading
-   order: explanation, tips, signs, links, numbers, screenshot text, feedback, disclaimer, again. */
+   order: explanation, tips, signs, links, numbers, screenshot text, feedback, again. The
+   disclaimer sits under the verdict banner, above them all. */
 .columns,
 .colMain,
 .colSide {
@@ -679,7 +680,6 @@
 .o5 { order: 5; }
 .o6 { order: 6; }
 .o7 { order: 7; }
-.o8 { order: 8; }
 .o9 { order: 9; }
 
 @media (min-width: 768px) {

@@ -137,6 +137,14 @@ export function Result({
         <p className={styles.verdictSub}>{v.sub}</p>
       </section>
 
+      {/* Right under the verdict, so nobody reads the result as a guarantee. */}
+      <aside className={styles.disclaimer}>
+        <InfoIcon />
+        <p>
+          {t.disclaimer} <strong>997</strong>.
+        </p>
+      </aside>
+
       {summary.length > 0 && (
         <nav aria-label={t.summaryLabel} className={styles.summary}>
           {summary.map(({ href, label }) => (
@@ -320,13 +328,6 @@ export function Result({
           </div>
         )}
       </div>
-
-      <aside className={`${styles.disclaimer} ${styles.o8}`}>
-        <InfoIcon />
-        <p>
-          {t.disclaimer} <strong>997</strong>.
-        </p>
-      </aside>
 
       <button type="button" className={`${styles.again} ${styles.o9}`} onClick={onCheckAnother}>
         {t.again}
