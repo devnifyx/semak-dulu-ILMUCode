@@ -6,7 +6,7 @@ vi.mock("@/lib/llm/ilmu", () => ({ chat: () => chatMock() }));
 
 const { checkImageDataUrl, MAX_IMAGE_BYTES, sniffImageType } = await import("@/lib/image");
 const { readScreenshot } = await import("@/lib/llm/ocr");
-const { consumeIlmuBudget, ILMU_DAILY_BUDGET, resetMemoryLimits } = await import("@/lib/ratelimit");
+const { checkRateLimit, consumeIlmuBudget, ILMU_DAILY_BUDGET, resetMemoryLimits, VISION_LIMITS } = await import("@/lib/ratelimit");
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const JPEG = [0xff, 0xd8, 0xff, 0xe0];
@@ -71,5 +71,13 @@ describe("vision budget", () => {
   it("stops screenshot checks after the daily vision budget", async () => {
     for (let i = 0; i < ILMU_DAILY_BUDGET.vision; i += 1) expect(await consumeIlmuBudget("vision")).toBe(true);
     expect(await consumeIlmuBudget("vision")).toBe(false);
+  });
+
+  it("gives each IP a daily vision share well below the global budget", async () => {
+    const share = VISION_LIMITS[0].limit;
+    expect(share * 4).toBeLessThanOrEqual(ILMU_DAILY_BUDGET.vision);
+    for (let i = 0; i < share; i += 1) expect(await checkRateLimit("203.0.113.1", "vision")).toBeNull();
+    expect(await checkRateLimit("203.0.113.1", "vision")).toBeGreaterThan(0);
+    expect(await checkRateLimit("203.0.113.2", "vision")).toBeNull(); // another IP keeps its own share
   });
 });

@@ -203,6 +203,7 @@ Only text that `/api/check` signed is accepted: `token` is an HMAC of `lang` + `
 | Scope | Limit | Behaviour when exceeded |
 |---|---|---|
 | `POST /api/check` per IP | **10 / minute** and **100 / day** | `429 rate_limited` + `Retry-After` |
+| Vision calls per IP (screenshots, QR photos) | **20 / day**, checked before the global vision budget is spent | Like an exhausted vision budget: a screenshot gets `503 vision_unavailable`; a QR check runs without its photo. One client can't use up the whole global budget for everyone |
 | `POST /api/feedback` per IP | **20 / minute** (separate from the check limit) | `429 rate_limited` + `Retry-After` |
 | `POST /api/speak` per IP | **6 / minute** and **30 / day** | `429 rate_limited` + `Retry-After`; the phone's own voice is used instead |
 | Global ILMU text calls (`ilmu-mini-v3.3`) | **300 / day** | Check still succeeds with the template explanation, `aiUsed: false` |

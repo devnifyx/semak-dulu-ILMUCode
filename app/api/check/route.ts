@@ -94,6 +94,12 @@ async function explainWithinBudget(input: Parameters<typeof explain>[0]) {
   return (await consumeIlmuBudget("text")) ? explain(input) : templateExplanation(input.verdict, input.lang);
 }
 
+// A vision call needs both this IP's daily vision share and the global budget. The IP share is
+// checked first, so an IP over its share doesn't use up the global budget everyone relies on.
+async function visionAllowed(ip: string): Promise<boolean> {
+  return (await checkRateLimit(ip, "vision")) === null && (await consumeIlmuBudget("vision"));
+}
+
 export async function POST(request: Request) {
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) return error(413, "payload_too_large", "image_too_large", "ms");
@@ -107,7 +113,8 @@ export async function POST(request: Request) {
   const lang: Lang = (json as { lang?: unknown })?.lang === "en" ? "en" : "ms";
 
   if (foreignOrigin(request)) return error(403, "forbidden_origin", "forbidden_origin", lang);
-  const retryAfter = await checkRateLimit(clientIp(request));
+  const ip = clientIp(request);
+  const retryAfter = await checkRateLimit(ip);
   if (retryAfter !== null) return error(429, "rate_limited", "rate_limited", lang, { "Retry-After": String(retryAfter) });
 
   const parsed = Body.safeParse(json);
@@ -125,7 +132,7 @@ export async function POST(request: Request) {
       return error(415, "unsupported_media_type", "unsupported_media_type", lang);
     }
     const qr = parsed.data.qr;
-    const ocr = (await consumeIlmuBudget("vision"))
+    const ocr = (await visionAllowed(ip))
       ? await readScreenshot(image.dataUrl)
       : ({ ok: false, reason: "unavailable" } as const);
     if (ocr.ok) text = qr ? `${ocr.text}\n${qr}` : ocr.text;
@@ -149,7 +156,7 @@ export async function POST(request: Request) {
       // sticker (lib/llm/qrPhoto.ts). Never stored. A bad photo, a spent budget or a vision
       // failure doesn't block the check: the QR's own content is checked without it.
       const image = parsed.data.image === undefined ? null : checkImageDataUrl(parsed.data.image);
-      if (image?.ok && (await consumeIlmuBudget("vision"))) {
+      if (image?.ok && (await visionAllowed(ip))) {
         const photo = await readQrPhoto(image.dataUrl);
         if (photo) {
           if (photo.sticker) qrPhoto = { sticker: true };

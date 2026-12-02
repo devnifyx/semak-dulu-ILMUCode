@@ -15,7 +15,10 @@ export const SPEAK_LIMITS = [
   { name: "m", limit: 6, windowSeconds: 60 },
   { name: "d", limit: 30, windowSeconds: 86_400 },
 ] as const;
-const LIMITS = { check: CHECK_LIMITS, feedback: FEEDBACK_LIMITS, speak: SPEAK_LIMITS };
+// Each IP's own share of the global vision budget, checked before it is spent: without it one client
+// could use all 100 vision calls in a day and switch screenshot checks off for everyone (audit, 3 Dec).
+export const VISION_LIMITS = [{ name: "d", limit: 20, windowSeconds: 86_400 }] as const;
+const LIMITS = { check: CHECK_LIMITS, feedback: FEEDBACK_LIMITS, speak: SPEAK_LIMITS, vision: VISION_LIMITS };
 // speech: ~RM 0.03–0.05 per readout (RM 0.08 per 1,000 characters), so at most ~RM 2 a day.
 export const ILMU_DAILY_BUDGET = { text: 300, vision: 100, speech: 40 } as const;
 

@@ -63,6 +63,7 @@ On submission day (7 Dec) this section becomes `[1.0.0] - 2026-12-07`. Entries d
 - 2026-11-28: Pre-build ILMU API smoke test (`prebuild/ilmu-test.mjs`, not part of the app). Verified: key and models, BM explanation in JSON mode, false-positive check, prompt-injection resistance, screenshot OCR cost (~RM 0.0036 at 1600 px).
 
 ### Security
+- 2026-12-03: **One client can no longer use up the day's screenshot checks for everyone.** The per-IP check limit (100/day) was as large as the global ilmu-vision budget (100/day), so a single IP sending tiny pictures could switch screenshot checks off for all users until midnight. Each IP now has its own share of 20 vision reads a day (`rl:vision:d`), checked before the global budget is spent; over it, a screenshot gets the usual "paste the text instead" message and a QR check runs without its photo (security audit, 3 Dec).
 - 2026-11-28: The "never claims safe" check now covers the AI's tips as well as its explanation, so a tip like "Pautan ini selamat dibuka" falls back to the template (audit #2).
 
 ### Fixed

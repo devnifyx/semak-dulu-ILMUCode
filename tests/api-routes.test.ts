@@ -170,6 +170,21 @@ describe("POST /api/check", () => {
     mocks.readScreenshot.mockResolvedValueOnce({ ok: false, reason: "unavailable" });
     expect((await check(post("/api/check", body))).status).toBe(503);
   });
+
+  it("gives an IP over its daily vision share 503 without spending the global vision budget", async () => {
+    mocks.checkRateLimit.mockImplementation(async (_ip: string, scope?: string) => (scope === "vision" ? 3600 : null));
+    const screenshot = await check(post("/api/check", { image: PNG, source: "screenshot", lang: "ms" }, { "x-forwarded-for": "203.0.113.1" }));
+    expect(screenshot.status).toBe(503);
+    expect((await errorOf(screenshot)).code).toBe("vision_unavailable");
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("203.0.113.1", "vision");
+
+    // A QR check still runs on the code's own content; only the photo is skipped.
+    const qr = await check(post("/api/check", { text: "https://parkir.example/bayar", source: "qr", lang: "ms", image: PNG }));
+    expect(qr.status).toBe(200);
+    expect(mocks.readScreenshot).not.toHaveBeenCalled();
+    expect(mocks.readQrPhoto).not.toHaveBeenCalled();
+    expect(mocks.consumeIlmuBudget).not.toHaveBeenCalledWith("vision");
+  });
 });
 
 describe("POST /api/check: QR codes", () => {

@@ -180,6 +180,7 @@ Fixed-window counters via `INCR` + `EXPIRE … NX` over Upstash's REST API. Unti
 |---|---|---|---|
 | `rl:check:m:<hash(ip)>` | integer (`INCR`) | 60 s | Per-IP limit on `/api/check`: 10 per minute |
 | `rl:check:d:<hash(ip)>` | integer (`INCR`) | 24 h | Per-IP limit on `/api/check`: 100 per day |
+| `rl:vision:d:<hash(ip)>` | integer (`INCR`) | 24 h | Per-IP share of the vision budget: 20 screenshot / QR-photo reads per day |
 | `rl:feedback:m:<hash(ip)>` | integer (`INCR`) | 60 s | Per-IP limit on `/api/feedback`: 20 per minute |
 | `rl:speak:m:<hash(ip)>` / `rl:speak:d:<hash(ip)>` | integer (`INCR`) | 60 s / 24 h | Per-IP limits on `/api/speak`: 6 per minute, 30 per day |
 | `budget:ilmu:text:<YYYY-MM-DD>` | integer (`INCR`) | 48 h | Global daily `ilmu-mini` call count (cap 300) |
