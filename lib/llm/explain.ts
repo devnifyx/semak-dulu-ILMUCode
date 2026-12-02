@@ -83,7 +83,34 @@ const EN_SAFE_CLAIM =
 const BM_GENUINE_CLAIM =
   /\b(kelihatan|nampak|adalah|ialah|seperti)\s+(seperti\s+)?((mesej|notifikasi|makluman|pemberitahuan)\s+)?(yang\s+)?(sah|tulen|asli)\b/i;
 
+// Reassurance in other words (security audit, 3 Dec): the message is written by the scammer, who can
+// try to steer the model into vouching for it without the words above. These catch the message being
+// called official or real, a go-ahead, and advice to open its link. A negation, a condition ("jika anda
+// sudah klik pautan") or a contrast ("…notifikasi rasmi, tetapi pautannya palsu") makes it a warning,
+// so the sentence is let through. Advice about official channels ("guna aplikasi rasmi") never matches.
+const OFFICIAL_CLAIM =
+  /\b(kelihatan|nampak|adalah|ialah|merupakan)\s+(seperti\s+)?((mesej|notifikasi|makluman|pemberitahuan|surat)\s+)?(yang\s+)?(rasmi|sebenar)\b|\b(daripada|dari)\s+bank\s+(yang\s+)?sebenar\b|\b(is|looks\s+like|seems\s+to\s+be|appears\s+to\s+be)\s+(an?\s+|the\s+)?official\b|\bfrom\s+(your|the)\s+real\s+bank\b/gi;
+const GO_AHEAD =
+  /\bboleh\s+(teruskan|meneruskan|percaya|klik|tekan\s+pautan|buka\s+pautan|ikut\s+arahan)\b|\b(tidak|tak)\s+perlu\s+(risau|bimbang)\b|\bcan\s+(go\s+ahead|proceed|trust\s+(it|this|the)|click|tap\s+the\s+link|open\s+the\s+link|follow\s+the\s+(link|instructions))\b|\bno\s+need\s+to\s+worry\b/gi;
+const OPEN_LINK = /\b(klik|tekan|buka)\s+(pautan|link)\b(?!\s+rasmi)|\b(click|tap|open)\s+(on\s+)?(the|this)\s+(link|url)\b/gi;
+const WARNING_BEFORE =
+  /\b(jangan|tidak|tak|bukan|belum|kononnya|mengatakan|kata|dakwa|mendakwa|mengaku|seolah|cuba|menyamar|berpura|sebelum|jika|kalau|sekiranya|not|never|don'?t|doesn'?t|isn'?t|won'?t|claims?|pretends?|tries|trying|before|if|unless)\b[^.!?]*$/i;
+const CONTRAST_AFTER = /^[^.!?]*\b(tetapi|tapi|namun|but|however)\b/i;
+
+function reassures(text: string): boolean {
+  for (const pattern of [OFFICIAL_CLAIM, GO_AHEAD, OPEN_LINK]) {
+    for (const match of text.matchAll(pattern)) {
+      const index = match.index ?? 0;
+      if (WARNING_BEFORE.test(text.slice(Math.max(0, index - 40), index))) continue;
+      if (CONTRAST_AFTER.test(text.slice(index + match[0].length))) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
 export function claimsSafe(text: string): boolean {
+  if (reassures(text)) return true;
   if (/pasti bukan scam|definitely not a scam/i.test(text)) return true;
   const genuine = BM_GENUINE_CLAIM.exec(text);
   if (genuine && !BM_NEGATION.test(text.slice(Math.max(0, genuine.index - 40), genuine.index))) return true;

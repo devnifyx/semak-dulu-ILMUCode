@@ -158,6 +158,7 @@ The link unshortener is the only place where we fetch an attacker-chosen URL. Co
 - Render every model output and every piece of message text **as plain text**. No `dangerouslySetInnerHTML`, no Markdown rendering of model output.
 - **URLs from messages are displayed as non-clickable text** (e.g. in a code-style box), never as links.
 - The explanation is checked for affirmative "safe" claims and for "genuine / real / legitimate" claims, which are guarantees in disguise (`claimsSafe` in `lib/llm/explain.ts`; the prompt forbids both too). If one is found, the template explanation is used instead.
+- Since the message is written by the scammer, the same check also catches reassurance in other words (security audit, 3 Dec): the message called official or real ("notifikasi rasmi daripada Maybank", "from your real bank"), a go-ahead ("boleh teruskan", "tidak perlu risau", "you can go ahead") and advice to open its link ("Klik pautan untuk…"). A negation, condition or contrast ("…rasmi, tetapi…", "jika anda sudah klik pautan") lets the sentence through, and advice about official channels ("guna aplikasi rasmi") never matches. Whether the model can be steered into such text at all is untested on live ILMU (needs credit; owner-run).
 - Every result shows the footer: if unsure, call the bank using the number on the back of your card, or NSRC **997**.
 
 ---

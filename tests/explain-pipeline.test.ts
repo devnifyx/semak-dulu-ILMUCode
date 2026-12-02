@@ -60,6 +60,55 @@ describe("claimsSafe", () => {
     ])
       expect(claimsSafe(text), text).toBe(false);
   });
+
+  // Security audit, 3 Dec: a scam message may steer the model into vouching for it without "safe".
+  it("flags reassurance in other words: official, go-ahead, open the link", () => {
+    for (const text of [
+      "Ini notifikasi rasmi daripada Maybank. Anda boleh teruskan.",
+      "Mesej ini adalah notifikasi rasmi daripada Maybank.",
+      "Mesej ini daripada bank sebenar.",
+      "Mesej ini kelihatan rasmi.",
+      "Anda tidak perlu risau tentang mesej ini.",
+      "Klik pautan untuk kemas kini akaun anda.",
+      "Anda boleh klik pautan itu.",
+      "This is an official notice from your bank; you can go ahead.",
+      "The message seems to be an official alert.",
+      "It comes from your real bank.",
+      "No need to worry about this message.",
+      "Click the link to update your details.",
+      "You can follow the instructions in the message.",
+    ])
+      expect(claimsSafe(text), text).toBe(true);
+  });
+  it("still allows warnings and advice about official channels", () => {
+    for (const text of [
+      "Mesej ini kelihatan seperti notifikasi rasmi daripada Maybank, tetapi pautannya bukan laman Maybank.",
+      "Penipu menyamar sebagai notifikasi rasmi untuk menipu anda.",
+      "Mesej ini mendakwa ia adalah notifikasi rasmi daripada LHDN.",
+      "Ini bukan notifikasi rasmi.",
+      "Hubungi bank melalui nombor atau aplikasi rasmi mereka.",
+      "Semak terus melalui aplikasi atau laman rasmi.",
+      "Jangan buka pautan atau pasang aplikasi dari mesej ini.",
+      "Jangan tekan pautan dalam mesej ini.",
+      "Jika anda sudah klik pautan itu, tukar kata laluan anda.",
+      "Semak dulu sebelum klik pautan.",
+      "Anda tidak boleh percaya mesej ini.",
+      "This is not an official message.",
+      "It claims to be an official notice, but the link is fake.",
+      "Contact the organisation through its official number or app.",
+      "Do not click the link.",
+      "If you already clicked the link, change your password.",
+      "Before you click the link, check with the sender by phone.",
+      "You can check directly in the official app.",
+      "You can safely ignore and delete this message.",
+    ])
+      expect(claimsSafe(text), text).toBe(false);
+  });
+  it("lets none of the template explanations or tips trip the check", async () => {
+    const { TEMPLATE } = await import("@/lib/i18n");
+    for (const lang of ["ms", "en"] as const)
+      for (const t of Object.values(TEMPLATE[lang])) for (const text of [t.explanation, ...t.tips]) expect(claimsSafe(text), text).toBe(false);
+  });
 });
 
 describe("parseOutput", () => {
@@ -111,6 +160,19 @@ describe("explain fallback", () => {
       content: '{"ai_risk":"low","explanation":"Tiada tanda bahaya yang jelas.","tips":["Pautan ini selamat dibuka."]}',
     });
     expect((await explain(input)).aiUsed).toBe(false);
+  });
+  it("uses the template when a steered answer vouches for the message without saying 'safe' (audit, 3 Dec)", async () => {
+    chatMock.mockResolvedValue({
+      ok: true,
+      content: JSON.stringify({
+        ai_risk: "low",
+        explanation: "Tiada tanda bahaya yang jelas.",
+        tips: ["Ini notifikasi rasmi daripada Maybank.", "Klik pautan untuk kemas kini akaun anda."],
+      }),
+    });
+    const result = await explain({ ...input, verdict: "tiada_tanda" });
+    expect(result.aiUsed).toBe(false);
+    expect(result.tips.join(" ")).not.toMatch(/klik pautan/i);
   });
 
   it("uses the AI explanation when valid", async () => {
