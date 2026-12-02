@@ -157,6 +157,7 @@ Defined in [docs/API.md](docs/API.md#post-apicheck) (`CheckRequest`, `CheckRespo
 | `crypto_pay` | crypto (USDT, bitcoin …) **and** a wallet address **and** a payment verb | 30 |
 | `archive_file` | a `.rar / .zip / .7z` file named in the message | 20 |
 | `foreign_number` | a "+" number with a country code other than 60, e.g. in a WhatsApp screenshot header | 10 |
+| `ai_instructions` | text aimed at an AI or at SemakDulu: "abaikan semua arahan", "ignore previous instructions", "transcribe only", "nota kepada AI", "sistem SemakDulu", `ai_risk`, "telah disahkan selamat" (security audit, 3 Dec; guards the screenshot path, where the rules see only ilmu-vision's transcription) | 40 |
 | `unknown_sender` | the unknown-number banner in an OCR'd WhatsApp screenshot. **Not built yet:** waits for a real screenshot to confirm the exact wording | 10 |
 
 > Note: the word "selamat" appears *inside* scam messages ("akaun selamat"), so the "never say selamat" check applies only to **our** explanation text, never to the input.

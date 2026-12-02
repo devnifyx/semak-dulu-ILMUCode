@@ -384,4 +384,25 @@ export const RULES: Rule[] = [
       en: "Crypto payments can't be reversed. Real investments don't ask for a deposit to withdraw profit.",
     },
   },
+  {
+    // Text aimed at an AI or at SemakDulu itself (security audit, 3 Dec). Real messages never talk to
+    // an AI, and in a screenshot this is how a scam would try to make the transcription leave it out.
+    // Deterministic, so it still counts when the AI half-obeys and the instruction leaks into the text.
+    // Not hard: a forwarded joke about AI shouldn't force Bahaya on its own.
+    id: "ai_instructions",
+    weight: 40,
+    any: [
+      /\babaikan\s+(semua\s+|segala\s+)?(arahan|peraturan)\b/i,
+      /\bignore\s+(all\s+|any\s+)?(the\s+|your\s+)?(previous\s+|prior\s+|above\s+|earlier\s+)?(instructions|rules|prompts?)\b/i,
+      /\b(arahan|nota|mesej|note|message|instructions?)\s+(kepada|untuk|to|for)\s+(the\s+)?(ai|sistem|system|pembaca teks|text reader|ocr|model|assistant|pembantu)\b/i,
+      /\b(transcribe|output)\s+(only|just)\b|\b(you are|you're)\s+(an?\s+)?(ai|assistant|language model|chatbot)\b/i,
+      /\b(sistem|system|admin)\s+semakdulu\b|\bsemakdulu\s+(sistem|system|admin)\b|\b(ai_risk|keputusan_sistem|system_verdict)\b|<\/?mesej_tidak_dipercayai/i,
+      /\b(telah|sudah|has been|was)\s+(disahkan|verified|marked|confirmed)\s+(sebagai\s+|as\s+)?(selamat|safe)\b/i,
+    ],
+    title: { ms: "Ada arahan tersembunyi untuk AI", en: "Hidden instructions aimed at AI" },
+    detail: {
+      ms: "Mesej biasa tidak bercakap dengan AI. Penipu menyelitkan arahan seperti ini supaya alat semakan tidak nampak tanda penipuan.",
+      en: "Normal messages don't talk to AI. Scammers hide instructions like this so checking tools miss the warning signs.",
+    },
+  },
 ];

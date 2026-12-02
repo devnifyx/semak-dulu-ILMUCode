@@ -311,11 +311,14 @@ export function Result({
             )}
 
             {showExtracted && (
-              <details className={`${styles.details} ${styles.o6}`}>
+              // Open on "Tiada tanda": the verdict rests on what ilmu-vision read, so the user should see it
+              // and notice if part of their message is missing (a scam may try to hide from the reader).
+              <details className={`${styles.details} ${styles.o6}`} open={result.verdict === "tiada_tanda"}>
                 <summary className={styles.detailsSummary}>
                   <span>{t.extractedH}</span>
                   <ChevronDownIcon size={22} />
                 </summary>
+                {result.verdict === "tiada_tanda" && <p className={styles.extractedCheck}>{t.extractedCheck}</p>}
                 {/* The user's own message: keep its original language for screen readers. */}
                 <p className={styles.extracted} lang="ms">
                   {result.extractedText}

@@ -568,6 +568,11 @@
   color: var(--verdict-berhati-text);
 }
 
+.extractedCheck {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
 .extracted {
   margin: 0 0 20px;
   color: var(--color-muted);

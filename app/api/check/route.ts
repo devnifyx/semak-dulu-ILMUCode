@@ -135,7 +135,9 @@ export async function POST(request: Request) {
     const ocr = (await visionAllowed(ip))
       ? await readScreenshot(image.dataUrl)
       : ({ ok: false, reason: "unavailable" } as const);
-    if (ocr.ok) text = qr ? `${ocr.text}\n${qr}` : ocr.text;
+    // The QR's content is kept whole and the transcription shortened to make room, so a long,
+    // wordy picture can't push the QR's link past the text limit, where it would go unchecked.
+    if (ocr.ok) text = qr ? `${ocr.text.slice(0, MAX_TEXT - qr.length - 1)}\n${qr}` : ocr.text;
     // A picture of just a QR code has no text to read, and vision may be down or over budget:
     // the QR's content alone is still worth checking.
     else if (qr) text = qr;

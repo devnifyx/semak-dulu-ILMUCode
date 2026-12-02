@@ -204,6 +204,14 @@ describe("POST /api/check: QR codes", () => {
     expect(body.links).toEqual([expect.objectContaining({ url: QR_LINK })]);
   });
 
+  it("keeps a screenshot's QR link whole when the picture's text is very long", async () => {
+    mocks.readScreenshot.mockResolvedValueOnce({ ok: true, text: "Baca terma dan syarat. ".repeat(300) });
+    const body = await (await check(post("/api/check", { image: PNG, source: "screenshot", lang: "ms", qr: QR_LINK }))).json();
+    expect(body.extractedText.length).toBeLessThanOrEqual(5_000);
+    expect(body.extractedText.endsWith(`\n${QR_LINK}`)).toBe(true);
+    expect(body.links).toEqual([expect.objectContaining({ url: QR_LINK })]);
+  });
+
   it("reads the QR photo with ilmu-vision: words near the code are checked, a sticker raises the verdict", async () => {
     mocks.readQrPhoto.mockResolvedValueOnce({ text: "Bayar parkir di sini", sticker: true });
     const response = await check(post("/api/check", { text: "https://parkir.example/bayar", source: "qr", lang: "ms", image: PNG }));
