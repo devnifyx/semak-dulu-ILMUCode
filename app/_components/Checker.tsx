@@ -146,6 +146,10 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
   const checkRef = useRef<HTMLButtonElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const textSource = useRef<"paste" | "share">("paste");
+  // A picture shared into the app (Android Share). It waits for the user's tap: any website can
+  // POST to /share, so a shared picture must never start a check (and spend vision budget) by itself.
+  const [sharedImage, setSharedImage] = useState<File | null>(null);
+  const sharedImageRef = useRef<HTMLButtonElement>(null);
   // "Ada nombor sahaja?": check a phone or account number without a message.
   const [numberInput, setNumberInput] = useState("");
   const [numberError, setNumberError] = useState(false);
@@ -175,9 +179,16 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
 
   // Android "Share → SemakDulu" lands on /?shared=1 (see public/sw.js).
   const onShared = useEffectEvent((shared: Shared) => {
-    if (shared.kind === "image") return void checkScreenshot(shared.file);
-    // A shared message skips the welcome screen and lands in the form, ready for SEMAK.
+    // A shared message or picture skips the welcome screen and lands in the form, ready for SEMAK.
     setPhase({ kind: "idle" });
+    if (shared.kind === "image") {
+      setSharedImage(shared.file);
+      setTimeout(() => {
+        sharedImageRef.current?.focus();
+        sharedImageRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 0);
+      return;
+    }
     textSource.current = "share";
     setText(shared.text);
     setNotice(NOTICES.shared);
@@ -261,6 +272,7 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    setSharedImage(null); // any check started replaces a waiting shared picture
     const qr = body.source === "qr";
     setProgressStep(0);
     setPhase({ kind: "checking", image, qr });
@@ -681,6 +693,28 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
           {/* Computers: the message box and SEMAK on the right; the other ways (screenshot, number) under
               "Cara guna" on the left, so both columns reach the bottom. Phones: one column in this order. */}
           <div className={styles.formMain}>
+            {sharedImage && (
+              <>
+                <div role="status" className={styles.notice}>
+                  <ImageIcon size={28} />
+                  <p>
+                    <strong>{t.sharedImageTitle}</strong>
+                    <br />
+                    {t.sharedImageBody}
+                  </p>
+                </div>
+                <button
+                  ref={sharedImageRef}
+                  type="button"
+                  className={`${styles.primary} ${styles.primaryReady}`}
+                  onClick={() => void checkScreenshot(sharedImage)}
+                >
+                  <SearchIcon size={28} />
+                  {t.checkSharedImage}
+                </button>
+              </>
+            )}
+
             {notice && (
               <div id="notis" role="alert" className={styles.notice}>
                 <InfoIcon size={28} />
