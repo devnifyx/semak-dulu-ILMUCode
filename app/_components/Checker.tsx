@@ -6,6 +6,7 @@ import { type NumberKind, POLICE_CHECK_URL, readNumber } from "@/lib/numberCheck
 import type { CheckResponse, Lang } from "@/lib/types";
 import styles from "./Checker.module.css";
 import { Brand } from "./Brand";
+import { copyAsync, copySync } from "./copyNow";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -435,13 +436,8 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
       return;
     }
     setNumberError(false);
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(found.digits);
-      copied = true;
-    } catch {
-      // Clipboard refused: the number is still in the box to type.
-    }
+    // If both copies fail, the number is still in the box to type.
+    const copied = copySync(found.digits) || (await copyAsync(found.digits));
     setNumberDone({ kind: found.kind, copied });
     window.open(POLICE_CHECK_URL, "_blank", "noopener,noreferrer");
   }

@@ -6,6 +6,7 @@ import { markSegments } from "@/lib/highlight";
 import { POLICE_CHECK_URL } from "@/lib/numberCheck";
 import { LINK_SIGNAL_BY_ID } from "@/lib/links/signals";
 import type { CheckResponse, Lang, Verdict } from "@/lib/types";
+import { copyAsync, copySync } from "./copyNow";
 import { Feedback } from "./Feedback";
 import {
   ArrowDownIcon,
@@ -111,12 +112,8 @@ export function Result({
   // The police page has no API and asks for a typed picture code: copy the number for the user,
   // then open the page so they can paste it in.
   async function openNumberCheck(raw: string) {
-    try {
-      await navigator.clipboard.writeText(raw);
-      setCopiedNumber(raw);
-    } catch {
-      // Clipboard refused: the number is still on screen to type.
-    }
+    // If both copies fail, the number is still on screen to type.
+    if (copySync(raw) || (await copyAsync(raw))) setCopiedNumber(raw);
     window.open(POLICE_CHECK_URL, "_blank", "noopener,noreferrer");
   }
 
