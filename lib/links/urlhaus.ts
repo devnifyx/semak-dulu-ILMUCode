@@ -10,7 +10,10 @@ import { cacheGet, cacheSet } from "../redis";
 // Returns the subset of URLs that URLhaus lists, or null when there's no key or every lookup failed.
 const ENDPOINT = "https://urlhaus-api.abuse.ch/v1/url/";
 const TIMEOUT_MS = 3_000;
-const CACHE_SECONDS = 60 * 60;
+// Listed for 1 h; "not listed" for only 15 min, like VirusTotal (lib/links/reputation.ts), so an
+// early clean answer doesn't hide a link URLhaus lists soon after.
+const LISTED_SECONDS = 60 * 60;
+const NOT_LISTED_SECONDS = 15 * 60;
 
 const Reply = z.object({ query_status: z.string() });
 
@@ -32,7 +35,7 @@ async function lookup(url: string, key: string): Promise<boolean | null> {
     const status = reply.data.query_status;
     if (status !== "ok" && status !== "no_results" && status !== "invalid_url") return null;
     const listed = status === "ok";
-    await cacheSet(cacheKey, listed ? "1" : "0", CACHE_SECONDS);
+    await cacheSet(cacheKey, listed ? "1" : "0", listed ? LISTED_SECONDS : NOT_LISTED_SECONDS);
     return listed;
   } catch {
     return null;

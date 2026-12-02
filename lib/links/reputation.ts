@@ -40,7 +40,12 @@ export async function safeBrowsingMatches(urls: string[]): Promise<Set<string> |
 }
 
 // VirusTotal v3 URL report LOOKUP only (GET /urls/{id}); we never submit URLs for scanning, because
-// submissions are shared with the VirusTotal community. Cached 6 h by URL hash (free tier: 4/min).
+// submissions are shared with the VirusTotal community. Cached by URL hash (free tier: 4/min):
+// a flag for 6 h, but "nothing found" for only 15 min, so a scammer who checks a brand-new link
+// first can't keep it looking clean for hours after VirusTotal lists it (security audit, 3 Dec).
+const VT_FLAGGED_SECONDS = 6 * 60 * 60;
+const CLEAN_CACHE_SECONDS = 15 * 60;
+
 export async function virusTotalMalicious(url: string): Promise<number | null> {
   let key: string;
   try {
@@ -64,7 +69,7 @@ export async function virusTotalMalicious(url: string): Promise<number | null> {
       const body = (await res.json()) as { data?: { attributes?: { last_analysis_stats?: { malicious?: number } } } };
       malicious = body.data?.attributes?.last_analysis_stats?.malicious ?? 0;
     } else return null; // 429 (free-tier limit) or other error: skip
-    await cacheSet(cacheKey, String(malicious), 6 * 60 * 60);
+    await cacheSet(cacheKey, String(malicious), malicious > 0 ? VT_FLAGGED_SECONDS : CLEAN_CACHE_SECONDS);
     return malicious;
   } catch {
     return null;

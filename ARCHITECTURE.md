@@ -169,8 +169,8 @@ Rules live in `lib/rules/rules.ts` as data (`id`, `patterns`, `weight`, `title_m
 | Signal | Source | Weight |
 |---|---|---|
 | Safe Browsing match | Google Safe Browsing v4 | **hard → Bahaya** |
-| URLhaus lists the exact URL (known malware download, e.g. fake APKs) | URLhaus URL lookup (cached 1 h; exact URL only, never the host, so shared hosts like Google Drive aren't flagged) | **hard → Bahaya** |
-| ≥ 2 VirusTotal engines flag it as malicious | VirusTotal v3 (cached 6 h) | **hard → Bahaya** |
+| URLhaus lists the exact URL (known malware download, e.g. fake APKs) | URLhaus URL lookup (cached 1 h when listed, 15 min when not; exact URL only, never the host, so shared hosts like Google Drive aren't flagged) | **hard → Bahaya** |
+| ≥ 2 VirusTotal engines flag it as malicious | VirusTotal v3 (cached 6 h when flagged, 15 min when clean) | **hard → Bahaya** |
 | 1 VirusTotal engine flags it | VirusTotal | 20 |
 | Brand lookalike (bank or agency name in a non-official domain) | `official_sites` table in Supabase (`lib/links/official-sites.ts`, cached 10 min; skipped without Supabase); the result also names that brand's real site (the first domain in its row) as plain text | 30 |
 | `@` trick: text before `@` in the address (`https://maybank2u.com.my@evil.xyz`), so the link really goes elsewhere | local (`userinfo_trick`) | **hard → Bahaya** |

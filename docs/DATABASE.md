@@ -186,8 +186,8 @@ Fixed-window counters via `INCR` + `EXPIRE … NX` over Upstash's REST API. Unti
 | `budget:ilmu:text:<YYYY-MM-DD>` | integer (`INCR`) | 48 h | Global daily `ilmu-mini` call count (cap 300) |
 | `budget:ilmu:vision:<YYYY-MM-DD>` | integer (`INCR`) | 48 h | Global daily `ilmu-vision` call count (cap 100) |
 | `budget:ilmu:speech:<YYYY-MM-DD>` | integer (`INCR`) | 48 h | Global daily `ilmu-tts` call count (cap 40) |
-| `vt:<sha256(url)>` | JSON | 6 h | Cached VirusTotal URL report summary |
-| `uh:<sha256(url)>` | `"1"` / `"0"` | 1 h | Cached URLhaus answer (listed or not) |
+| `vt:<sha256(url)>` | JSON | 6 h if flagged, 15 min if clean | Cached VirusTotal URL report summary |
+| `uh:<sha256(url)>` | `"1"` / `"0"` | 1 h if listed, 15 min if not | Cached URLhaus answer (listed or not) |
 | `bad:<sha256(url)>` | JSON array, e.g. `["safe_browsing"]` | 7 days | A link Safe Browsing, URLhaus or VirusTotal (2+ engines) flagged; later checks reuse it and skip those lookups (`lib/links/known-bad.ts`). Only these outside flags are stored, never our own verdict |
 
 - The date in budget keys uses Malaysia time (Asia/Kuala_Lumpur). Needs confirmation.

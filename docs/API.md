@@ -210,7 +210,7 @@ Only text that `/api/check` signed is accepted: `token` is an HMAC of `lang` + `
 | Global ILMU voice calls (`ilmu-tts-v2.1`) | **40 / day** (~RM 0.03–0.05 each, so ≤ ~RM 2 a day) | `503 speech_unavailable`; the phone's own voice is used instead |
 | Global ILMU vision calls (`ilmu-vision-v1.3`) | **100 / day** | `503 vision_unavailable`; the BM/EN message asks the user to paste the text instead (decided, PLAN §13 #21) |
 | Upstream: ILMU | 60 requests/min per model (measured) | Handled as ILMU failure → template |
-| Upstream: VirusTotal | 4 requests/min (free tier) | Cached 6 h; skipped when limited |
+| Upstream: VirusTotal | 4 requests/min (free tier) | Flags cached 6 h, clean answers 15 min; skipped when limited |
 
 Per-IP limits use a hash of the client IP from Vercel's forwarded headers (implemented in step 1.3, `lib/ratelimit.ts`; checked before body validation, so invalid requests count too). Users on mobile networks may share IPs (CGNAT); at family scale this is acceptable. Links in the response now carry `flags` (link-signal IDs, ARCHITECTURE.md §5) and `finalUrl` for unshortened links.
 

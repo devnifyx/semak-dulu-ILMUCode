@@ -4,6 +4,7 @@ import { localSignals, lookalikeBrand, registrableDomain } from "@/lib/links/loc
 import { guardedLookup, isAllowedTarget, isBlockedAddress } from "@/lib/links/ssrf-guard";
 import { unshorten } from "@/lib/links/unshorten";
 import { urlhausMatches } from "@/lib/links/urlhaus";
+import { virusTotalMalicious } from "@/lib/links/reputation";
 import { runCheck } from "@/lib/pipeline";
 import { seedBrands } from "./helpers/official-sites-seed";
 import { checkRateLimit, consumeIlmuBudget, ILMU_DAILY_BUDGET, resetMemoryLimits } from "@/lib/ratelimit";
@@ -297,6 +298,24 @@ describe("URLhaus lookup", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it("forgets 'not listed' after 15 minutes but keeps 'listed' for an hour", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi.fn(async (_url: string, init: RequestInit) =>
+        reply(new URLSearchParams(String(init.body)).get("url")!.includes("bad") ? "ok" : "no_results"),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      await urlhausMatches(["https://fresh.uh-test/", "https://bad.uh-ttl/"]);
+      vi.advanceTimersByTime(16 * 60_000);
+      await urlhausMatches(["https://fresh.uh-test/", "https://bad.uh-ttl/"]);
+      const asked = fetchMock.mock.calls.map(([, init]) => new URLSearchParams(String(init.body)).get("url"));
+      expect(asked.filter((u) => u === "https://fresh.uh-test/")).toHaveLength(2); // asked again
+      expect(asked.filter((u) => u === "https://bad.uh-ttl/")).toHaveLength(1); // still cached
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("gives no signal without a key, on errors, timeouts or odd replies", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
@@ -313,6 +332,35 @@ describe("URLhaus lookup", () => {
     expect(await urlhausMatches(["https://e3.uh-test/"])).toBeNull();
     fetchMock.mockResolvedValueOnce(reply("unknown_auth_key"));
     expect(await urlhausMatches(["https://e4.uh-test/"])).toBeNull();
+  });
+});
+
+describe("VirusTotal lookup", () => {
+  beforeEach(() => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
+    vi.stubEnv("VIRUSTOTAL_API_KEY", "test-key");
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("forgets 'nothing found' after 15 minutes but keeps a flag for 6 hours", async () => {
+    const report = (malicious: number) => Response.json({ data: { attributes: { last_analysis_stats: { malicious } } } });
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith(Buffer.from("https://new.vt-test/").toString("base64url")) ? new Response(null, { status: 404 }) : report(3),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await virusTotalMalicious("https://new.vt-test/")).toBe(0);
+    expect(await virusTotalMalicious("https://flagged.vt-test/")).toBe(3);
+
+    vi.advanceTimersByTime(16 * 60_000);
+    fetchMock.mockImplementation(async () => report(4)); // VirusTotal has listed the new link since
+    expect(await virusTotalMalicious("https://new.vt-test/")).toBe(4);
+    expect(await virusTotalMalicious("https://flagged.vt-test/")).toBe(3); // still the cached answer
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
 

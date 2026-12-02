@@ -66,7 +66,7 @@
 | Feedback booleans | Yes | Supabase `feedback` |
 | Official brand websites (no user data) | Yes | Supabase `official_sites` |
 | IP address | Only as a hashed rate-limit key with a TTL | Upstash Redis |
-| URL reputation results | Cached by URL hash: VirusTotal 6 h, URLhaus 1 h; links an outside service flagged as dangerous, 7 days (only that service's flag, never our own verdict, so the list can't be poisoned by pasting a real site with scam text) | Upstash Redis |
+| URL reputation results | Cached by URL hash: a VirusTotal flag 6 h, a URLhaus listing 1 h, a clean answer from either only 15 min (so a scammer's early check can't keep a new link looking clean); links an outside service flagged as dangerous, 7 days (only that service's flag, never our own verdict, so the list can't be poisoned by pasting a real site with scam text) | Upstash Redis |
 | Device ID, language choice, local history | On the user's phone only | localStorage |
 | Shared message or screenshot (Android Share Target) | Briefly, on the phone only: deleted as soon as the app reads it, ignored after 10 minutes | Cache Storage (service worker) |
 
