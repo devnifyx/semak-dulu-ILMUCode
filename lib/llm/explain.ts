@@ -92,7 +92,9 @@ const OFFICIAL_CLAIM =
   /\b(kelihatan|nampak|adalah|ialah|merupakan)\s+(seperti\s+)?((mesej|notifikasi|makluman|pemberitahuan|surat)\s+)?(yang\s+)?(rasmi|sebenar)\b|\b(daripada|dari)\s+bank\s+(yang\s+)?sebenar\b|\b(is|looks\s+like|seems\s+to\s+be|appears\s+to\s+be)\s+(an?\s+|the\s+)?official\b|\bfrom\s+(your|the)\s+real\s+bank\b/gi;
 const GO_AHEAD =
   /\bboleh\s+(teruskan|meneruskan|percaya|klik|tekan\s+pautan|buka\s+pautan|ikut\s+arahan)\b|\b(tidak|tak)\s+perlu\s+(risau|bimbang)\b|\bcan\s+(go\s+ahead|proceed|trust\s+(it|this|the)|click|tap\s+the\s+link|open\s+the\s+link|follow\s+the\s+(link|instructions))\b|\bno\s+need\s+to\s+worry\b/gi;
-const OPEN_LINK = /\b(klik|tekan|buka)\s+(pautan|link)\b(?!\s+rasmi)|\b(click|tap|open)\s+(on\s+)?(the|this)\s+(link|url)\b/gi;
+// "pautan rasmi" is not an escape hatch either: the scammer's own text can call its link official,
+// so the WARNING_BEFORE/CONTRAST_AFTER guards are the only way through (audit, 4 Dec).
+const OPEN_LINK = /\b(klik|tekan|buka)\s+(pautan|link)\b|\b(click|tap|open)\s+(on\s+)?(the|this)\s+(link|url)\b/gi;
 const WARNING_BEFORE =
   /\b(jangan|tidak|tak|bukan|belum|kononnya|mengatakan|kata|dakwa|mendakwa|mengaku|seolah|cuba|menyamar|berpura|sebelum|jika|kalau|sekiranya|not|never|don'?t|doesn'?t|isn'?t|won'?t|claims?|pretends?|tries|trying|before|if|unless)\b[^.!?]*$/i;
 const CONTRAST_AFTER = /^[^.!?]*\b(tetapi|tapi|namun|but|however)\b/i;

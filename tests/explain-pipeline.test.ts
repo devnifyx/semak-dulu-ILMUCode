@@ -76,6 +76,7 @@ describe("claimsSafe", () => {
       "It comes from your real bank.",
       "No need to worry about this message.",
       "Click the link to update your details.",
+      "Klik pautan rasmi untuk sahkan akaun anda.",
       "You can follow the instructions in the message.",
     ])
       expect(claimsSafe(text), text).toBe(true);

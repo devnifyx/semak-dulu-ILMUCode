@@ -70,6 +70,22 @@ describe("redact", () => {
     expect(out).toContain("1122 XXXX 5566");
   });
 
+  // Second pass (audit, 4 Dec): groupings extract's tighter patterns don't cover are masked anyway.
+  it("masks numbers in groupings extract misses", () => {
+    const oddPhone = redact("Telefon anak saya 01 1234 5678, hubungi ye.", extract("Telefon anak saya 01 1234 5678, hubungi ye."));
+    expect(oddPhone).toContain("01 1XXX XX78");
+    expect(oddPhone).not.toContain("1234");
+
+    const slashedIc = redact("IC: 850101/14/5678 sila semak", extract("IC: 850101/14/5678 sila semak"));
+    expect(slashedIc).toContain("XXXXXX/XX/XXXX");
+    expect(slashedIc).not.toMatch(/850101|5678/);
+  });
+
+  it("leaves a link's digits alone (the link checks need them)", () => {
+    const t = "Semak di http://maybank2u-sahkan.xyz/login atau bit.ly/3xPosMY";
+    expect(redact(t, extract(t))).toBe(t);
+  });
+
   it("formats accounts for display", () => {
     expect(maskAccountForDisplay("860411235590")).toBe("8604 •••• 5590");
   });
