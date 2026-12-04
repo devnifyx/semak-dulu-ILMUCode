@@ -89,6 +89,7 @@ On submission day (7 Dec) this section becomes `[1.0.0] - 2026-12-07`. Entries d
 - 2026-11-28: A screenshot with no text came back as a normal "no red flags" result, because `ilmu-vision` echoed our own prompt. Added a `NO_TEXT` marker and an echo filter, so it now shows "Gambar tidak dapat dibaca" (125 tests).
 
 ### Changed
+- 2026-12-04: The QR reader (jsQR, ~47 KB gzipped) now downloads only when a screenshot or QR photo is picked, not with every page load. Lighthouse (mobile) had flagged 350 ms Total Blocking Time and 52 KiB unused JS on the home page. If it can't download, the check carries on as if no QR code was found.
 - 2026-12-03: The result's "not a guarantee; call your bank or NSRC 997" note now sits right under the verdict banner instead of at the bottom, so it is seen first.
 - 2026-12-01: Tidier result action row. On computers "Dengar keputusan" and "Tanya keluarga" sit at 300 px each with the note "Hanya keputusan dikongsi, bukan mesej anda." beside them on the same row, instead of a half-width row with the note floating underneath; phones and tablets keep the note centred under both buttons. The note now has a lock icon.
 - 2026-12-01: A gentle screen transition: each screen (welcome, form, number check, checking, result) fades in and rises 12 px over 0.26 s when it opens, so moving between screens is visible. Off when the phone asks for reduced motion.

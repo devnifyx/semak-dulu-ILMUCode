@@ -27,7 +27,6 @@ import {
 } from "./icons";
 import { CheckingShield, HeroIllustration } from "./illustrations";
 import { NotAnImageError, toUploadDataUrl } from "./resizeImage";
-import { readQrFromImage } from "./scanQr";
 import { classifyQr, QR_STICKER } from "@/lib/qr";
 import { IosInstallHint } from "./IosInstallHint";
 import { Result } from "./Result";
@@ -368,6 +367,17 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     setTimeout(() => document.getElementById("notis")?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
   }
 
+  // jsQR is large and only needed once a picture is picked, so it downloads then instead of slowing
+  // every page load. If the download fails (e.g. offline), carry on as if no QR code was found.
+  async function readQr(file: File): Promise<string | null> {
+    try {
+      const { readQrFromImage } = await import("./scanQr");
+      return await readQrFromImage(file);
+    } catch {
+      return null;
+    }
+  }
+
   // Picking a screenshot starts the check straight away (one tap fewer for older users). A QR code
   // inside it (e.g. a "scan to claim" picture) is read on the phone and its link checked too.
   async function checkScreenshot(file: File | undefined) {
@@ -376,7 +386,7 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     setNotice(null);
     setFieldProblem(null);
     try {
-      const found = classifyQr(await readQrFromImage(file));
+      const found = classifyQr(await readQr(file));
       const qr = found.kind === "link" || found.kind === "text" ? found.text : undefined;
       const image = await toUploadDataUrl(file);
       await submit({ image, source: "screenshot", ...(qr ? { qr } : {}) }, true);
@@ -394,7 +404,7 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     if (!file) return;
     setNotice(null);
     setFieldProblem(null);
-    const content = classifyQr(await readQrFromImage(file));
+    const content = classifyQr(await readQr(file));
     if (content.kind === "empty") return showNotice(NOTICES.qrNotFound);
     if (content.kind === "payment") return showNotice(NOTICES.qrPayment);
     if (content.kind === "wifi") return showNotice(NOTICES.qrWifi);
