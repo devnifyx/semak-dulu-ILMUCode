@@ -174,7 +174,7 @@ export async function POST(request: Request) {
   try {
     const { response, row } = await runCheck(
       { text, lang, source, deviceId, ...(qrPhoto ? { qrPhoto } : {}) },
-      { explain: explainWithinBudget, analyzeLinks, hashDevice },
+      { explain: explainWithinBudget, analyzeLinks: (urls, text) => analyzeLinks(urls, undefined, text), hashDevice },
     );
     if (!recheck && !developer) after(() => logCheck(row));
     const speechToken = signSpeech(speechText(response, lang), lang) ?? undefined;

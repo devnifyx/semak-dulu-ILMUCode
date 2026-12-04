@@ -60,6 +60,24 @@ export function lookalikeBrand(hostname: string, brands: readonly Brand[]): Bran
   return null;
 }
 
+// The message names a bank/agency but a link in it isn't on that brand's official domains
+// (4 Dec). Unlike `brand_lookalike` (which only looks at the link's own address), this catches
+// "Maybank: sahkan di hadiah-anda.site" — no brand word in the link itself, yet the text and the
+// link disagree. Needs the whole message (rules already ran on it) and every link, so it is
+// applied to the link list, not per-link. Official hosts never match.
+export function brandMismatches(text: string, urls: URL[], brands: readonly Brand[]): Brand[] {
+  const hostnames = [...new Set(urls.map((u) => u.hostname.toLowerCase()))];
+  const flagged: Brand[] = [];
+  for (const brand of brands) {
+    if (!brand.keywords.some((k) => mentions(text.toLowerCase(), k))) continue;
+    const allOfficial = hostnames.every((h) =>
+      brand.domains.some((d) => h.replace(/^www\./, "") === d || h.replace(/^www\./, "").endsWith(`.${d}`)),
+    );
+    if (!allOfficial) flagged.push(brand);
+  }
+  return flagged;
+}
+
 // Free website builders and hosting: anyone can make a page there in minutes, and banks or
 // agencies never use them. Only pages on them count (a subdomain, or a path on sites.google.com).
 const FREE_HOSTS = [
@@ -121,7 +139,7 @@ function decodeSafely(text: string): string {
 export function localSignals(url: URL, brands: readonly Brand[]): string[] {
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   const flags: string[] = [];
-  // "https://maybank2u.com.my@evil.xyz": everything before @ is ignored, the link goes to evil.xyz.
+  // "https://maybank2u.com.my@evil.example": everything before @ is ignored, the link goes to evil.example.
   if (url.username || url.password) flags.push("userinfo_trick");
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) flags.push("ip_or_punycode");
   else if (host.split(".").some((label) => label.startsWith("xn--"))) flags.push("ip_or_punycode");

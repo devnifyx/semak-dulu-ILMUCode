@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import net from "node:net";
 import { env } from "../env";
 import { cacheGet, cacheSet } from "../redis";
 
@@ -93,17 +94,53 @@ async function rdapBaseFor(tld: string): Promise<string | null> {
 export async function domainAgeDays(domain: string): Promise<number | null> {
   try {
     const base = await rdapBaseFor(domain.split(".").pop() ?? "");
-    if (!base) return null;
-    const res = await fetch(`${base.replace(/\/$/, "")}/domain/${encodeURIComponent(domain)}`, {
-      headers: { Accept: "application/rdap+json" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { events?: { eventAction?: string; eventDate?: string }[] };
-    const registered = body.events?.find((e) => e.eventAction === "registration")?.eventDate;
-    if (!registered) return null;
-    return Math.floor((Date.now() - new Date(registered).getTime()) / 86_400_000);
+    if (base) {
+      const res = await fetch(`${base.replace(/\/$/, "")}/domain/${encodeURIComponent(domain)}`, {
+        headers: { Accept: "application/rdap+json" },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (res.ok) {
+        const body = (await res.json()) as { events?: { eventAction?: string; eventDate?: string }[] };
+        const registered = body.events?.find((e) => e.eventAction === "registration")?.eventDate;
+        if (registered) return Math.floor((Date.now() - new Date(registered).getTime()) / 86_400_000);
+      }
+    }
+    // `.my` has no RDAP in the IANA bootstrap; MYNIC's RDAP/whois web form needs a captcha, but its
+    // classic whois server (whois.mynic.my, port 43) answers plain text (checked 4 Dec). Only the
+    // creation date is read, so no registrant details are ever touched.
+    const tld = domain.split(".").pop() ?? "";
+    if (["my", "com.my", "net.my", "org.my", "gov.my", "edu.my", "name.my"].includes(tld)) {
+      const created = await whoisCreatedDate(domain, "whois.mynic.my");
+      if (created) return Math.floor((Date.now() - created.getTime()) / 86_400_000);
+    }
+    return null;
   } catch {
     return null;
   }
+}
+
+// One whois-protocol query: "domain\r\n" to port 43, read until the server closes. Returns the
+// Creation Date only, or null on any failure — a failed lookup never fails the check.
+function whoisCreatedDate(domain: string, server: string): Promise<Date | null> {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host: server, port: 43 });
+    let text = "";
+    const done = (value: Date | null) => {
+      socket.destroy();
+      resolve(value);
+    };
+    socket.setTimeout(TIMEOUT_MS);
+    socket.on("connect", () => socket.write(`${domain}\r\n`));
+    socket.on("data", (chunk) => {
+      text += String(chunk);
+      if (text.length > 32_000) done(null); // never the response we're after
+    });
+    socket.on("timeout", () => done(null));
+    socket.on("error", () => done(null));
+    socket.on("close", () => {
+      const date = /Creation Date:\s*(\S+)/i.exec(text)?.[1];
+      const parsed = date ? new Date(date) : null;
+      done(parsed && !Number.isNaN(parsed.getTime()) ? parsed : null);
+    });
+  });
 }

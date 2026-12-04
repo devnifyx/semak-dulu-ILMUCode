@@ -17,7 +17,7 @@ export type CheckInput = { text: string; lang: Lang; source: Source; deviceId?: 
 
 export type PipelineDeps = {
   explain: (input: { redactedText: string; signals: string[]; verdict: Verdict; lang: Lang; source?: Source }) => Promise<Explanation>;
-  analyzeLinks: (urls: string[]) => Promise<LinkAnalysis[]>;
+  analyzeLinks: (urls: string[], text?: string) => Promise<LinkAnalysis[]>;
   hashDevice: (deviceId: string | undefined) => string | null;
   now?: () => number;
   newId?: () => string;
@@ -31,7 +31,9 @@ export async function runCheck(
   const started = now();
 
   const found = extract(input.text);
-  const links = await deps.analyzeLinks(found.urls);
+  // The text goes along for the claimed-brand check (brand_mismatch): "Maybank: sahkan di …"
+  // with a link to a non-Maybank site.
+  const links = await deps.analyzeLinks(found.urls, input.text);
   // A stuck-on QR sticker is an AI finding: weight 0 (it doesn't move the rules' score) but it is
   // shown as a reason and raises the verdict one level, like the explainer's ai_risk "high".
   const sticker = input.qrPhoto?.sticker === true;

@@ -134,7 +134,7 @@ The link unshortener is the only place where we fetch an attacker-chosen URL. Co
 4. **DNS rebinding:** a check-then-fetch can be bypassed if DNS changes between the two. **Implemented (step 1.3):** the check runs inside the request's own `lookup` hook (`guardedLookup` in `lib/links/ssrf-guard.ts`), so the socket can only connect to addresses that passed the block list; there is no second, unchecked resolution. IP-literal hosts skip DNS and are checked by `isAllowedTarget`. The block list uses Node's `net.BlockList`, which also matches IPv4-mapped IPv6 (`::ffff:10.0.0.1`).
 5. `HEAD` requests only, redirects followed by hand, max 5 hops, 3 s timeout per hop, no credentials in URLs; **never read or render response bodies**.
 6. Routes doing this run on the **Node.js runtime**, Next 16's default. (Under Cache Components the `runtime` export isn't allowed, and Edge is deprecated.)
-7. All other outbound calls (ILMU, Safe Browsing, URLhaus, VirusTotal, RDAP) go only to fixed, hard-coded hosts with timeouts.
+7. All other outbound calls (ILMU, Safe Browsing, URLhaus, VirusTotal, RDAP) go only to fixed, hard-coded hosts with timeouts. The same applies to the `.my` domain-age fallback (4 Dec): a single whois-protocol query to the hard-coded host `whois.mynic.my` port 43 (message: the domain being checked; reply: only the Creation Date is parsed, the rest of the whois reply — which contains registrant contact details — is discarded, never logged or stored; 32 KB cap, 3 s timeout, any failure = no signal).
 
 ---
 

@@ -21,24 +21,28 @@ const items: Item[] = FILES.flatMap((f) =>
 
 const RANK: Record<Verdict, number> = { tiada_tanda: 0, berhati_hati: 1, bahaya: 2 };
 const brands = seedBrands(); // the rows migration 0002 seeds
-const offlineLinks = (urls: string[]) =>
-  analyzeLinks(urls, {
-    unshorten: async () => undefined,
-    safeBrowsing: async () => null,
-    urlhaus: async () => null,
-    virusTotal: async () => null,
-    domainAge: async () => null,
-    officialSites: async () => brands,
-    knownBad: async () => new Map(),
-    rememberBad: async () => {},
-  });
+const offlineLinks = (urls: string[], text?: string) =>
+  analyzeLinks(
+    urls,
+    {
+      unshorten: async () => undefined,
+      safeBrowsing: async () => null,
+      urlhaus: async () => null,
+      virusTotal: async () => null,
+      domainAge: async () => null,
+      officialSites: async () => brands,
+      knownBad: async () => new Map(),
+      rememberBad: async () => {},
+    },
+    text,
+  );
 
 async function verdictFor(item: Item, live: boolean): Promise<{ verdict: Verdict; aiUsed: boolean; signals: string[] }> {
   const { response } = await runCheck(
     { text: item.text, lang: "ms", source: "paste" },
     {
       explain: live ? explain : async ({ verdict, lang }) => templateExplanation(verdict, lang),
-      analyzeLinks: live ? analyzeLinks : offlineLinks,
+      analyzeLinks: live ? (urls, text) => analyzeLinks(urls, undefined, text) : (urls, text) => offlineLinks(urls, text),
       hashDevice: () => null,
     },
   );

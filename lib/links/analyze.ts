@@ -1,6 +1,6 @@
 import "server-only";
 import { knownBadLinks, rememberBadLinks } from "./known-bad";
-import { type Brand, localSignals, lookalikeBrand, registrableDomain } from "./local";
+import { type Brand, brandMismatches, localSignals, lookalikeBrand, registrableDomain } from "./local";
 import { officialSites } from "./official-sites";
 import { domainAgeDays, safeBrowsingMatches, virusTotalMalicious } from "./reputation";
 import { isShortener, toUrl, unshorten } from "./unshorten";
@@ -36,7 +36,13 @@ const realDeps: LinkDeps = {
   rememberBad: rememberBadLinks,
 };
 
-export async function analyzeLinks(rawUrls: string[], deps: LinkDeps = realDeps): Promise<LinkAnalysis[]> {
+export async function analyzeLinks(
+  rawUrls: string[],
+  deps: LinkDeps = realDeps,
+  // The message text, for the claimed-brand check (brand_mismatch). QR-sourced text is a message
+  // too; without it the check is skipped and every other signal still runs.
+  messageText = "",
+): Promise<LinkAnalysis[]> {
   const links = rawUrls
     .slice(0, MAX_LINKS)
     .map((raw) => ({ raw, url: toUrl(raw) }))
@@ -83,6 +89,7 @@ export async function analyzeLinks(rawUrls: string[], deps: LinkDeps = realDeps)
   await deps.rememberBad(new Map(fresh.map((u) => [u, outside.get(u) ?? []])));
 
   // 3. Flags per link (original and destination).
+  const mismatchBrands = brandMismatches(messageText, targets.map((t) => t.effective), brands);
   return targets.map((t) => {
     const flags = new Set<string>([...localSignals(t.url, brands), ...(t.final ? localSignals(t.final, brands) : [])]);
     if (isShortener(t.url)) flags.add("shortener");
@@ -91,7 +98,9 @@ export async function analyzeLinks(rawUrls: string[], deps: LinkDeps = realDeps)
     if (flags.has("vt_malicious")) flags.delete("vt_flagged"); // the stronger VirusTotal signal wins
     const age = ageByDomain.get(registrableDomain(t.effective.hostname));
     if (age !== null && age !== undefined && age < YOUNG_DOMAIN_DAYS) flags.add("young_domain");
-    const brand = lookalikeBrand(t.url.hostname, brands) ?? (t.final ? lookalikeBrand(t.final.hostname, brands) : null);
+    const brand =
+      lookalikeBrand(t.url.hostname, brands) ?? (t.final ? lookalikeBrand(t.final.hostname, brands) : null) ?? mismatchBrands[0];
+    if (mismatchBrands.length) flags.add("brand_mismatch");
     return {
       url: t.raw,
       ...(t.final ? { finalUrl: t.final.toString() } : {}),

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeLinks, type LinkDeps } from "@/lib/links/analyze";
-import { localSignals, lookalikeBrand, registrableDomain } from "@/lib/links/local";
+import { brandMismatches, localSignals, lookalikeBrand, registrableDomain } from "@/lib/links/local";
 import { guardedLookup, isAllowedTarget, isBlockedAddress } from "@/lib/links/ssrf-guard";
 import { unshorten } from "@/lib/links/unshorten";
 import { urlhausMatches } from "@/lib/links/urlhaus";
-import { virusTotalMalicious } from "@/lib/links/reputation";
+import { virusTotalMalicious, domainAgeDays } from "@/lib/links/reputation";
+import net from "node:net";
 import { runCheck } from "@/lib/pipeline";
 import { seedBrands } from "./helpers/official-sites-seed";
 import { checkRateLimit, consumeIlmuBudget, ILMU_DAILY_BUDGET, resetMemoryLimits } from "@/lib/ratelimit";
@@ -155,6 +156,21 @@ describe("local link signals", () => {
     expect(localSignals(new URL("http://maybank2u-sahkan.xyz/"), [])).toEqual(["risky_tld", "login_words"]);
   });
 
+  it.each([
+    // Message names the brand, link goes elsewhere → mismatch. Official link → none.
+    ["Maybank: sahkan akaun anda di https://hadiah-anda.site/login", ["https://hadiah-anda.site/login"], ["Maybank"]],
+    ["Maybank: sahkan akaun anda di https://www.maybank2u.com.my/login", ["https://www.maybank2u.com.my/login"], []],
+    // Any one of several links off-brand is enough; every link official passes.
+    ["LHDN: tuntut di https://refunda.my atau https://lain.site", ["https://refunda.my", "https://lain.site"], ["LHDN"]],
+    ["LHDN: borang di https://mytax.hasil.gov.my", ["https://mytax.hasil.gov.my"], []],
+    // Brand not mentioned in the message → no claim, no mismatch.
+    ["Tahniah menang! Klik https://hadiah-anda.site", ["https://hadiah-anda.site"], []],
+    // Off-brand message but no links at all → nothing to mismatch.
+    ["Maybank: hubungi kami di cawangan terdekat.", [], []],
+  ])("brand mismatch: %s", (text, urls, expected) =>
+    expect(brandMismatches(text, urls.map((u) => new URL(u)), BRANDS).map((b) => b.name)).toEqual(expected),
+  );
+
   it("finds the registrable domain, including .com.my", () => {
     expect(registrableDomain("a.b.example.com")).toBe("example.com");
     expect(registrableDomain("www.maybank2u.com.my")).toBe("maybank2u.com.my");
@@ -166,6 +182,8 @@ describe("local link signals", () => {
     );
     expect(localSignals(new URL("http://203.0.114.5/login"), BRANDS)).toContain("ip_or_punycode");
     expect(localSignals(new URL("http://xn--mybnk-qta.com/"), BRANDS)).toContain("ip_or_punycode");
+    // A Cyrillic look-alike ("аpple.com"): new URL() normalises it to punycode, so the xn-- check sees it.
+    expect(localSignals(new URL("http://аpple.com/"), BRANDS)).toContain("ip_or_punycode");
     expect(localSignals(new URL("https://www.pos.com.my/track"), BRANDS)).toEqual([]);
   });
 });
@@ -213,6 +231,21 @@ describe("analyzeLinks", () => {
     expect(uh.flags).toContain("urlhaus_listed"); // matched on the shortened link's destination
     const [young] = await analyzeLinks(["https://new.example/"], { ...quietDeps, domainAge: async () => 5 });
     expect(young.flags).toContain("young_domain");
+  });
+
+  it("flags a claimed brand whose link goes elsewhere (brand_mismatch)", async () => {
+    const [link] = await analyzeLinks(["https://hadiah-anda.site/login"], quietDeps, "Maybank: sahkan akaun anda segera.");
+    expect(link.flags).toContain("brand_mismatch");
+    expect(link.official).toEqual({ name: "Maybank", site: "maybank2u.com.my" });
+    // Same link without the brand claim: no mismatch.
+    const [plain] = await analyzeLinks(["https://hadiah-anda.site/login"], quietDeps, "Tahniah! Klik untuk hadiah.");
+    expect(plain.flags).not.toContain("brand_mismatch");
+    // An official link with the brand claim stays clean.
+    const [official] = await analyzeLinks(["https://www.maybank2u.com.my/login"], quietDeps, "Maybank: sahkan akaun anda.");
+    expect(official.flags).not.toContain("brand_mismatch");
+    // Without message text (e.g. a QR content check with no text) the check is skipped.
+    const [noText] = await analyzeLinks(["https://hadiah-anda.site/login"], quietDeps);
+    expect(noText.flags).not.toContain("brand_mismatch");
   });
 
   it("treats failed lookups as no signal", async () => {
@@ -361,6 +394,50 @@ describe("VirusTotal lookup", () => {
     expect(await virusTotalMalicious("https://new.vt-test/")).toBe(4);
     expect(await virusTotalMalicious("https://flagged.vt-test/")).toBe(3); // still the cached answer
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe(".my domain age via whois.mynic.my", () => {
+  beforeEach(() => {
+    // No RDAP bootstrap and no Upstash (reputation.ts imports redis via the real module here),
+    // so RDAP returns null and the whois fallback runs.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ services: [] }), { status: 200 })),
+    );
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  function fakeWhoisSocket(reply: string) {
+    return {
+      setTimeout: vi.fn(),
+      write: vi.fn(() => true),
+      destroy: vi.fn(),
+      on: vi.fn((event: string, handler: (arg?: unknown) => void) => {
+        if (event === "connect") handler();
+        else if (event === "data") handler(Buffer.from(reply));
+        else if (event === "close") handler();
+      }),
+    };
+  }
+
+  it("reads the Creation Date from a whois reply and computes the age", async () => {
+    const socket = fakeWhoisSocket(
+      "Domain Name: maybank2u.com.my\r\nCreation Date: 2000-05-22T16:00:00.000Z\r\nRegistrar: CSC\r\n",
+    );
+    vi.spyOn(net, "connect").mockReturnValue(socket as unknown as net.Socket);
+    const age = await domainAgeDays("maybank2u.com.my");
+    expect(socket.write).toHaveBeenCalledWith("maybank2u.com.my\r\n");
+    expect(age).toBeGreaterThan(9_000); // registered in 2000
+  });
+
+  it("returns null when the whois reply has no Creation Date (never fails the check)", async () => {
+    vi.spyOn(net, "connect").mockReturnValue(fakeWhoisSocket("Domain not found\r\n") as unknown as net.Socket);
+    expect(await domainAgeDays("tidak-wujud1234.com.my")).toBeNull();
   });
 });
 

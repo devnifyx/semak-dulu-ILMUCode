@@ -371,7 +371,7 @@ Collect this as it happens, not on the last day:
 | False positives annoy users | Med | Med | Include legit messages in the test set; tune thresholds; never use colour alone |
 | A scam missed and marked "safe" | Med | High | No "Selamat" verdict; always show the "if unsure, call the bank / NSRC 997" footer |
 | VirusTotal free limit (4/min) | High | Low | Cache 6 h; Safe Browsing is primary; treat VT as optional |
-| RDAP doesn't cover `.my` | **Confirmed** | Low | `.my` isn't in IANA's RDAP list, so domain age is "unknown" (no signal) for `.my`; `.com`, `.xyz`, `.top`, `.icu`, `.click` etc. are covered |
+| RDAP doesn't cover `.my` | **Resolved** (4 Dec) | Low | `.my` isn't in IANA's RDAP list, but MYNIC's classic whois server (`whois.mynic.my`, port 43) answers plain text with the Creation Date (MYNIC's own RDAP/whois web form needs a captcha; probed 4 Dec). `lib/links/reputation.ts` now reads the Creation Date only — no registrant data — so `.my` links get the `young_domain` signal too |
 | Exams / assignments clash with build week | Med | High | Block hours now (§4.5); follow the cut list |
 | Scope creep | High | High | Stick to §3; follow the cut list (below) |
 | Commits outside the 1–7 Dec window | Low | **High (disqualification risk)** | No repo before 1 Dec; final push by 7 Dec 23:59 |
@@ -413,7 +413,7 @@ Collect this as it happens, not on the last day:
 | 1 | Do hackathon credits include ILMU API usage? | Decided | Yes: RM 20.00 pay-as-you-go credit, **shared between ILMUcode and the app's API calls**. See the budget in §2 |
 | 2 | ILMU API rate limits for our tier? | Decided | 60 requests/min per model (confirmed from the response header, 28 Nov) |
 | 3 | Parents' phones: Android or iPhone? | Decided | Both (one each; confirm which). Share Target for Android, clipboard paste for iPhone |
-| 4 | Does RDAP cover `.my`? | Decided | No. Domain age is "unknown" for `.my` links; other common TLDs work |
+| 4 | Does RDAP cover `.my`? | **Updated (4 Dec)** | RDAP still doesn't, but domain age for `.my` now works via `whois.mynic.my` (port 43, Creation Date only) in `lib/links/reputation.ts`; other common TLDs use RDAP as before |
 | 5 | Solo or team? | Decided | Solo |
 | 5a | App hosting domain | Decided | Vercel's free `*.vercel.app` domain |
 | 6 | Product name | Decided | SemakDulu (see #11) |

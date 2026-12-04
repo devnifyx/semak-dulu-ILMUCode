@@ -183,8 +183,9 @@ Rules live in `lib/rules/rules.ts` as data (`id`, `patterns`, `weight`, `title_m
 | ≥ 2 VirusTotal engines flag it as malicious | VirusTotal v3 (cached 6 h when flagged, 15 min when clean) | **hard → Bahaya** |
 | 1 VirusTotal engine flags it | VirusTotal | 20 |
 | Brand lookalike (bank or agency name in a non-official domain) | `official_sites` table in Supabase (`lib/links/official-sites.ts`, cached 10 min; skipped without Supabase); the result also names that brand's real site (the first domain in its row) as plain text | 30 |
+| Claimed-brand mismatch: the message names a bank/agency but no link in it goes to that brand's official domains (`brand_mismatch`, 4 Dec). Unlike brand lookalike this catches links with no brand word in their address — "Maybank: sahkan di hadiah-anda.site". Needs the message text; a QR content check with no text skips it | `official_sites` table | 25 |
 | `@` trick: text before `@` in the address (`https://maybank2u.com.my@evil.xyz`), so the link really goes elsewhere | local (`userinfo_trick`) | **hard → Bahaya** |
-| Domain younger than 30 days | RDAP (via the IANA bootstrap; **`.my` isn't covered**, so it's treated as unknown, no signal) | 25 |
+| Domain younger than 30 days | RDAP (via the IANA bootstrap); **`.my` domains now via whois.mynic.my (port 43, Creation Date only, 4 Dec)** — no registrant data is read or stored | 25 |
 | Raw IP address or punycode domain | local | 20 |
 | Risky TLD (.xyz, .top, .icu, .click …) | local | 10 |
 | Link shortener | local | 5 (then the final URL is scored) |
@@ -195,7 +196,7 @@ Rules live in `lib/rules/rules.ts` as data (`id`, `patterns`, `weight`, `title_m
 
 The brand lookalike check also undoes common look-alike spellings before matching (0→o, 1→l/i, 3→e, 4→a, 5→s, 7→t, rn→m, vv→w) and ignores hyphens, so `rnaybank2u.com`, `sh0pee-hadiah.com` and `pos-laju-…` are caught. None of these checks opens the page: they read the address only.
 
-Signal IDs (stored in `rule_ids` alongside rule IDs; never rename): `safe_browsing`, `urlhaus_listed`, `vt_malicious`, `vt_flagged`, `brand_lookalike`, `young_domain`, `ip_or_punycode`, `risky_tld`, `shortener`, `userinfo_trick`, `free_host`, `login_words`, `busy_address`, `hidden_tricks`, and `apk_link` (a label only, weight 0, since the `apk_file` rule already forces Bahaya). Each ID counts once per message, however many links carry it. Definitions: `lib/links/signals.ts`.
+Signal IDs (stored in `rule_ids` alongside rule IDs; never rename): `safe_browsing`, `urlhaus_listed`, `vt_malicious`, `vt_flagged`, `brand_lookalike`, `brand_mismatch`, `young_domain`, `ip_or_punycode`, `risky_tld`, `shortener`, `userinfo_trick`, `free_host`, `login_words`, `busy_address`, `hidden_tricks`, and `apk_link` (a label only, weight 0, since the `apk_file` rule already forces Bahaya). Each ID counts once per message, however many links carry it. Definitions: `lib/links/signals.ts`.
 
 **Known bad links (7 days).** When Safe Browsing, URLhaus or VirusTotal (2+ engines) flags a link, `lib/links/known-bad.ts` remembers it in Upstash for 7 days under a hash of the link (`bad:<sha256(url)>`). The next check with the same link gets those flags straight away and skips the outside lookups for it. Only outside verdicts are kept, never our own rules or AI, so nobody can get a real site flagged by pasting it with scam text. After 7 days the link is checked fresh.
 
