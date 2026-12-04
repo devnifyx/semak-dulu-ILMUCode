@@ -135,6 +135,12 @@ export const RULES: Rule[] = [
       /\b(untung|keuntungan|pulangan|dividen|profit|returns?)\b[^.\n]{0,30}\d+(\.\d+)?\s?%[^.\n]{0,20}\b(sehari|seminggu|sebulan|setiap (hari|minggu|bulan)|a day|daily|a week|weekly|a month|monthly|per (day|week|month))\b/i,
       /\b\d+(\.\d+)?\s?%[^.\n]{0,20}\b(sehari|seminggu|sebulan|a day|a week|a month|per (day|week|month))\b[^.\n]{0,30}\b(dijamin|guaranteed)\b/i,
       /\b(pulangan|keuntungan|untung) (yang )?dijamin\b|\bguaranteed (returns?|profits?)\b/i,
+      // Added 4 Dec: "modal RM1000 jadi RM5000" and forex/trading-group pitches, which have no
+      // percentage or "dijamin" but promise a multiplication of money.
+      /\b(modal|invest|labur|pelaburan|deposit)\b[^.\n]{0,15}rm\s?[\d,.]+\s?[^.\n]{0,20}\b(jadi|jadi\w*|menjadi|dapat|returns?|become)\b[^.\n]{0,20}rm\s?[\d,.]+/i,
+      /\brm\s?[\d,.]+\b[^.\n]{0,25}\b(jadi|menjadi|become|turns? into)\b[^.\n]{0,25}\brm\s?[\d,.]+\b/i,
+      /\b(forex|binary|trading|pasaran mata wang)\b[^.\n]{0,40}\b(untung|profit|dijamin|kumpulan|group|vip|kelas|class|signal)\b/i,
+      /\b(kumpulan|group|kelas|class)\b[^.\n]{0,15}\b(vip|forex|trading|pelaburan|investment)\b/i,
     ],
     title: { ms: "Janji untung yang terlalu tinggi", en: "Promises returns that are too high" },
     detail: {
@@ -403,6 +409,91 @@ export const RULES: Rule[] = [
     detail: {
       ms: "Mesej biasa tidak bercakap dengan AI. Penipu menyelitkan arahan seperti ini supaya alat semakan tidak nampak tanda penipuan.",
       en: "Normal messages don't talk to AI. Scammers hide instructions like this so checking tools miss the warning signs.",
+    },
+  },
+  // ——— Added 4 Dec after a coverage review: family impersonation without a "new number" claim,
+  // the phone-hacked pretext, link-clicking instructions, chat-app contact switches,
+  // e-wallet/DuitNow payments, and "modal kecil jadi besar" investment pitches.
+  {
+    // Family/kinship sender asking for a money transfer. Weaker than new_number_money (which
+    // proves the number changed) and needs an explicit request, so "Mak, saya dah hantar duit
+    // untuk bil" or "tolong simpankan lauk" don't match.
+    id: "family_transfer",
+    weight: 20,
+    all: [
+      /\b(mak|ayah|abang|adik|kakak|along|angah|pakcik|makcik|atok|nenek|opah|mum|mom|dad|bro|sis|aunty|auntie|uncle|sayang)\b/i,
+      // Both verbs must sit next to a request word ("boleh/tolong..."), so past-tense news
+      // ("saya dah pindahkan duit bil") from real family doesn't match.
+      /\b(boleh|tolong|sila|pls|please|can you|could you)\b[^.\n]{0,30}\b(pindah\w*|transfer|bank ?in|kirim|pinjam\w*|top ?up|hantar\w*)\b/i,
+    ],
+    title: { ms: "Kenalan yang minta pindahkan wang", en: "A relative asking for a money transfer" },
+    detail: {
+      ms: "Penipu menyamar sebagai keluarga. Telefon keluarga anda di nombor lama untuk sahkan dahulu.",
+      en: "Scammers pretend to be family. Call your relative on their old number to check first.",
+    },
+  },
+  {
+    // "Your phone is hacked, let us check it" — the pretext before remote-access or OTP requests.
+    id: "phone_hacked",
+    weight: 25,
+    any: [
+      /\b(telefon|phone|peranti|device|skrin|screen)\b[^.\n]{0,25}\b(dihack|di ?hack|diretas|dikawal|hacked|compromised)\b/i,
+      /\b(dihack|diretas|hacked|kena hack|telah diambil alih)\b/i,
+      /\b(account|akaun|phone|telefon)\b[^.\n]{0,20}\b(has been|telah|sudah)\s+(hacked|compromised|taken over)\b/i,
+    ],
+    title: { ms: "Kononnya telefon anda dihack", en: "Claims your phone is hacked" },
+    detail: {
+      ms: "Ini helah untuk panikkan anda supaya cepat percaya dan ikut arahan mereka.",
+      en: "This is meant to panic you into obeying their instructions quickly.",
+    },
+  },
+  {
+    // Weak alone: real messages can say "klik pautan" too. It stacks with impersonation and
+    // urgency so the fake-org scripts reach Berhati-hati even when the link itself looks clean.
+    id: "click_link",
+    weight: 10,
+    any: [
+      /\bklik (pada )?(pautan|link|tautan|sini|di sini)\b/i,
+      /\btekan (pautan|link|tautan)\b/i,
+      /\bclick (the |on the |this )?(link|here)\b/i,
+    ],
+    title: { ms: "Suruh klik pautan", en: "Tells you to click a link" },
+    detail: {
+      ms: "Lebih baik taip alamat laman rasmi sendiri daripada klik pautan dalam mesej.",
+      en: "Better to type the official site's address yourself than click a link in a message.",
+    },
+  },
+  {
+    // The script that moves the chat to WhatsApp/Telegram ("PM saya di Telegram"), where there is
+    // no bank or platform record. Weak alone; usually fires with prize_or_job or investment rules.
+    id: "messaging_contact",
+    weight: 10,
+    any: [
+      /\b(whatsapp|wasap|wa\.me|telegram|t\.me|wechat|signal)\b[^.\n]{0,30}\b(kami|saya|kitorg|us|me)\b/i,
+      /\b(hubungi|hubung|contact|add|pm|inbox|chat)\b[^.\n]{0,15}\b(telegram|whatsapp|wasap|wechat)\b/i,
+      /\b(contact|message|chat (with|to))\b[^.\n]{0,30}\b(our (mentor|agent|staff)|whatsapp|telegram)\b/i,
+    ],
+    title: { ms: "Alihkan perbualan ke aplikasi lain", en: "Moves the chat to another app" },
+    detail: {
+      ms: "Penipu suka sambung di Telegram atau WhatsApp supaya sukar dijejak dan disekat.",
+      en: "Scammers move to Telegram or WhatsApp so they're harder to trace and block.",
+    },
+  },
+  {
+    // Payment through DuitNow / e-wallets: the channel itself isn't proof, so it's weak and only
+    // counts when paired with a payment verb ("top up DuitNow ini untuk bayar").
+    id: "ewallet_topup",
+    weight: 15,
+    all: [
+      /\b(duit ?now|e-?wallet|dompet (digital|elektronik)|touch ?'?n ?go|tng|boost|grab ?pay|shopee ?pay)\b/i,
+      // A payment made TO someone (recipient or account), not the user topping up their own
+      // wallet ("top up Touch 'n Go anda sendiri di 7-Eleven").
+      /\b(bayar|pindah\w*|transfer|hantar\w*|deposit|masukkan)\b[^.\n]{0,40}\b(ke|kepada|ke ?akaun|nombor|ke ?dompet|to|into|wallet)\b/i,
+    ],
+    title: { ms: "Bayaran melalui e-wallet atau DuitNow", en: "Payment through an e-wallet or DuitNow" },
+    detail: {
+      ms: "Semak penerima dengan teliti. Wang yang dipindah ke akaun salah sukar dipulangkan.",
+      en: "Check the recipient carefully. Money sent to the wrong account is hard to get back.",
     },
   },
 ];

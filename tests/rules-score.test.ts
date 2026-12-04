@@ -85,7 +85,12 @@ const CASES: Record<string, { match: string[]; miss: string[] }> = {
     miss: ["Tahniah atas kelahiran cucu", "Kedai kami perlukan pembantu, gaji RM1,800 sebulan"],
   },
   investment_promise: {
-    match: ["Pelaburan patuh syariah, untung 30% sebulan dijamin!", "Guaranteed returns of 5% a week"],
+    match: [
+      "Pelaburan patuh syariah, untung 30% sebulan dijamin!",
+      "Guaranteed returns of 5% a week",
+      "Modal RM1000 jadi RM5000 dalam seminggu!",
+      "Join our VIP forex trading group, profit setiap hari.",
+    ],
     miss: ["Diskaun sehingga 50% untuk barangan terpilih", "Dividen ASB tahun ini ialah 5.5 sen seunit"],
   },
   new_number_money: {
@@ -154,6 +159,42 @@ const CASES: Record<string, { match: string[]; miss: string[] }> = {
       "AI sekarang boleh tulis karangan, hebat betul.",
       "Pembayaran anda telah disahkan. Terima kasih.",
     ],
+  },
+  family_transfer: {
+    match: [
+      "Mak, adik ada masalah sikit. Boleh tolong pindahkan RM800 ke akaun kawan adik sekarang?",
+      "Hi uncle, it's Amir. Can you transfer me RM200 today? I'll pay you back.",
+      "Along, tolong bank in duit RM500 ke akaun ni ya, abang kecemasan.",
+    ],
+    miss: ["Mak, saya dah pindahkan duit bil tu semalam.", "Mak, nanti petang adik balik lambat sikit."],
+  },
+  phone_hacked: {
+    match: [
+      "Peringatan: telefon anda telah dihack. Hubungi kami segera untuk semak.",
+      "Your phone has been hacked, our officer will help you secure it.",
+      "Sistem detect akaun anda telah diambil alih.",
+    ],
+    miss: ["Telefon saya rosak, boleh tolong pinjamkan?", "Kedai tu kena pecah masuk semalam."],
+  },
+  click_link: {
+    match: ["Klik pautan ini untuk semak saman anda", "Click the link to verify your account", "Sila klik sini untuk teruskan"],
+    miss: ["Pautan laman rasmi LHDN ialah mytax.hasil.gov.my", "Saya dah klik butang 'hantar' dalam aplikasi"],
+  },
+  messaging_contact: {
+    match: [
+      "Tahniah anda terpilih! Hubungi kami di Telegram @amy_hr88 untuk mula.",
+      "Contact our mentor on WhatsApp to claim your prize.",
+      "Sila whatsapp kami di nombor ini untuk tempahan.",
+    ],
+    miss: ["Mak, saya dah hantar gambar dalam WhatsApp keluarga.", "Guna Telegram je murah, tak perlu top up."],
+  },
+  ewallet_topup: {
+    match: [
+      "Sila bayar DuitNow ke nombor ini untuk aktifkan akaun anda.",
+      "Bayar melalui Touch 'n Go eWallet ke nombor 012-345 6789 sekarang.",
+      "Transfer to our GrabPay wallet to lock in the discount.",
+    ],
+    miss: ["Top up Touch 'n Go anda sendiri di kedai 7-Eleven.", "Aplikasi TNG saya dah ada wallet balance RM50."],
   },
 };
 
