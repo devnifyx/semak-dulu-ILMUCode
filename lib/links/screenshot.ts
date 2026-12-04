@@ -17,15 +17,34 @@ const DOWNLOAD_TIMEOUT_MS = 10_000;
 export type Screenshot =
   | { ok: true; dataUrl: string; finalUrl: string }
   // gone: the page answered with an error (taken down, as scam pages often are within days).
-  | { ok: false; reason: "no_key" | "gone" | "failed" };
+  // blocked: the site showed a robot check instead of itself; that picture would only confuse.
+  | { ok: false; reason: "no_key" | "gone" | "blocked" | "failed" };
 
 const Answer = z.object({
   success: z.literal(true),
   data: z.object({
     screenshot: z.url(),
-    metadata: z.object({ statusCode: z.number().optional(), url: z.string().optional() }).optional(),
+    metadata: z
+      .object({ statusCode: z.number().optional(), url: z.string().optional(), title: z.string().optional() })
+      .optional(),
   }),
 });
+
+// A robot check in place of the page: Shopee sends Firecrawl to /verify/captcha (seen 4 Dec), and
+// Cloudflare-style walls are titled "Just a moment…" or "Access denied". The address is only looked
+// at when the site moved us somewhere else, since scam links themselves often say "verify".
+const WALL_TITLE = /just a moment|attention required|access denied|are you a robot|security check|captcha/i;
+const WALL_PATH = /captcha|\/challenge|cdn-cgi|verify\/traffic/i;
+
+export function isRobotCheck(requested: string, finalUrl: string | undefined, title: string | undefined): boolean {
+  if (title && WALL_TITLE.test(title)) return true;
+  if (!finalUrl || finalUrl === requested) return false;
+  try {
+    return WALL_PATH.test(new URL(finalUrl).pathname);
+  } catch {
+    return false;
+  }
+}
 
 export async function takeScreenshot(pageUrl: string, fetcher: typeof fetch = fetch): Promise<Screenshot> {
   let key: string;
@@ -64,8 +83,9 @@ export async function takeScreenshot(pageUrl: string, fetcher: typeof fetch = fe
     return { ok: false, reason: "failed" };
   }
 
-  const status = answer.data.metadata?.statusCode ?? 200;
-  if (status >= 400) return { ok: false, reason: "gone" };
+  const meta = answer.data.metadata;
+  if (isRobotCheck(pageUrl, meta?.url, meta?.title)) return { ok: false, reason: "blocked" };
+  if ((meta?.statusCode ?? 200) >= 400) return { ok: false, reason: "gone" };
 
   const dataUrl = await downloadPicture(answer.data.screenshot, fetcher);
   if (!dataUrl) return { ok: false, reason: "failed" };

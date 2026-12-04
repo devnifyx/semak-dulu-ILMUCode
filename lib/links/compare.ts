@@ -94,7 +94,7 @@ export async function cachedOfficialShot(
   allowed: () => Promise<boolean>,
   shoot: (url: string) => Promise<Screenshot> = takeScreenshot,
 ): Promise<string | null> {
-  const key = `shot:site:${site}`;
+  const key = `shot:site:v2:${site}`; // v2 (4 Dec): v1 could hold a robot-check picture
   const cached = await cacheGet(key);
   if (cached) return cached;
   if (!(await allowed())) return null;

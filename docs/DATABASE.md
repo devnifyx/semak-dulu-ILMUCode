@@ -185,7 +185,7 @@ Fixed-window counters via `INCR` + `EXPIRE … NX` over Upstash's REST API. Unti
 | `rl:speak:m:<hash(ip)>` / `rl:speak:d:<hash(ip)>` | integer (`INCR`) | 60 s / 24 h | Per-IP limits on `/api/speak`: 6 per minute, 30 per day |
 | `rl:compare:m:<hash(ip)>` / `rl:compare:d:<hash(ip)>` | integer (`INCR`) | 60 s / 24 h | Per-IP limits on `/api/compare`: 4 per minute, 20 per day |
 | `budget:firecrawl:<YYYY-MM-DD>` | integer (`INCR`) | 48 h | Global daily Firecrawl screenshot count (cap 80) |
-| `shot:site:<official domain>` | PNG data URL (~0.5 MB) | 24 h | Picture of an official brand site from `official_sites` for "Bandingkan laman". Only official sites are cached, never the page behind a user's link |
+| `shot:site:v2:<official domain>` | PNG data URL (~0.5 MB) | 24 h | Picture of an official brand site from `official_sites` for "Bandingkan laman". Only official sites are cached, never the page behind a user's link |
 | `budget:ilmu:text:<YYYY-MM-DD>` | integer (`INCR`) | 48 h | Global daily `ilmu-mini` call count (cap 300) |
 | `budget:ilmu:vision:<YYYY-MM-DD>` | integer (`INCR`) | 48 h | Global daily `ilmu-vision` call count (cap 100) |
 | `budget:ilmu:speech:<YYYY-MM-DD>` | integer (`INCR`) | 48 h | Global daily `ilmu-tts` call count (cap 40) |

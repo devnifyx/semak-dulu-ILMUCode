@@ -9,7 +9,7 @@ vi.mock("@/lib/redis", () => ({
 }));
 
 const { pickCompareLink, withoutTracking, compareLink, cachedOfficialShot } = await import("@/lib/links/compare");
-const { takeScreenshot } = await import("@/lib/links/screenshot");
+const { isRobotCheck, takeScreenshot } = await import("@/lib/links/screenshot");
 const { parsePagePhoto } = await import("@/lib/llm/pagePhoto");
 const { signCompare, verifyCompare } = await import("@/lib/signedToken");
 
@@ -95,6 +95,20 @@ describe("takeScreenshot", () => {
     const fetcher = vi.fn().mockResolvedValueOnce(firecrawl(answer("https://evil.example/shot.png")));
     expect(await takeScreenshot("https://evil.xyz/", fetcher)).toEqual({ ok: false, reason: "failed" });
     expect(fetcher).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a robot check in place of the page", async () => {
+    const wall = { success: true, data: { screenshot: storageUrl, metadata: { statusCode: 200, url: "https://shopee.com.my/verify/captcha?x=1", title: "Shopee Malaysia" } } };
+    const fetcher = vi.fn().mockResolvedValueOnce(firecrawl(wall));
+    expect(await takeScreenshot("https://shopee.com.my/", fetcher)).toEqual({ ok: false, reason: "blocked" });
+    expect(fetcher).toHaveBeenCalledOnce(); // the picture isn't even downloaded
+  });
+
+  it("tells robot checks from scam pages that merely say 'verify'", () => {
+    expect(isRobotCheck("https://x.com/", "https://x.com/", "Just a moment...")).toBe(true);
+    expect(isRobotCheck("https://x.com/", "https://x.com/cdn-cgi/challenge-platform/h/b", "x")).toBe(true);
+    expect(isRobotCheck("https://evil.xyz/verify/captcha", "https://evil.xyz/verify/captcha", "Maybank2u")).toBe(false);
+    expect(isRobotCheck("https://evil.xyz/", "https://evil.xyz/login", "Maybank2u | Login")).toBe(false);
   });
 
   it("reports a page that answered with an error as gone", async () => {
