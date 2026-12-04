@@ -196,6 +196,43 @@ const CASES: Record<string, { match: string[]; miss: string[] }> = {
     ],
     miss: ["Top up Touch 'n Go anda sendiri di kedai 7-Eleven.", "Aplikasi TNG saya dah ada wallet balance RM50."],
   },
+  vehicle_blacklist: {
+    match: [
+      "JPJ: Kenderaan NO PLAT BCD4321 dikesan di bawah SENARAI HITAM. Jelaskan saman di jpj-gov.online dalam 24 jam.",
+      "Your road tax has expired and your vehicle is blacklisted. Pay at www.jpj-saman.top now.",
+      "Lesen memandu anda akan dibatalkan kerana tunggakan saman.",
+    ],
+    miss: ["Saman JPJ boleh dibayar di portal rasmi atau aplikasi MyJPJ.", "Kereta saya dalam workshop, cukai jalan dah renew."],
+  },
+  overseas_job: {
+    match: [
+      "Peluang kerja di Kemboja, gaji USD1,500 sebulan, tiket & hotel percuma. Berminat?",
+      "Overseas job in Myanmar, high salary provided, free flight and accommodation included.",
+    ],
+    miss: ["Abang kerja di Singapore, gaji enough untuk hantar balik.", "Saya nak cari kerja dekat rumah je lepas Raya."],
+  },
+  recovery_fee: {
+    match: [
+      "Saya wakil NSRC. Kami boleh pulihkan semula wang anda yang hilang, cuma bayar yuran pemprosesan RM500 dahulu.",
+      "We can help you recover your lost money, just pay a small processing fee first.",
+    ],
+    miss: ["Polis sedang siasat kes scam saya, tiada bayaran diminta.", "Insurans akan refund kos rawatan bulan depan."],
+  },
+  rent_account: {
+    match: [
+      "Cari orang pinjam akaun bank untuk terima gaji, komisen RM300 setiap minggu.",
+      "We need you to open a bank account to receive payments for us, good commission.",
+      "Boleh sewa kad ATM anda? Bayaran mingguan.",
+    ],
+    miss: ["Boleh pinjam buku akaun untuk masuk undian tu?", "Saya dah buka akaun savings sendiri di Bank Islam."],
+  },
+  fake_transaction: {
+    match: [
+      "Your card ending 4253 was used at Google Pay RM1,980. If this was not you, call our hotline 03-7890 1234 immediately.",
+      "Kad anda telah digunakan untuk transaksi RM2,500. Jika bukan anda, hubungi ejen kami di nombor ini segera.",
+    ],
+    miss: ["Transaksi anda berjaya. Resit dihantar ke emel anda.", "Semak transaksi kad anda dalam aplikasi bank."],
+  },
 };
 
 describe("rules", () => {

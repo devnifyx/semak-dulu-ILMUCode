@@ -120,6 +120,9 @@ export const RULES: Rule[] = [
       /\byou('ve| have)? won\b/i,
       /congratulations[^.\n]{0,40}(won|winner|selected)/i,
       /\b(like|subscribe|follow)\b[^.\n]{0,30}\b(dapat|dibayar|earn|paid)\b/i,
+      // 4 Dec (MCMC/Maybank festive alerts): "tebus voucher RM200", "duit raya percuma".
+      /\b(tebus| redeem)\b[^.\n]{0,25}\b(voucher|baucar|kupon|coupon)\b|\b(voucher|baucar|kupon|coupon)\b[^.\n]{0,25}\brm\s?\d/i,
+      /\b(duit|wang|cash)\s?(raya|cny|tahun baru|deepavali|Christmas)\b[^.\n]{0,25}\b(percuma|free|sebanyak|rm)/i,
     ],
     title: { ms: "Hadiah atau kerja yang terlalu mudah", en: "A prize or job that's too easy" },
     detail: {
@@ -494,6 +497,87 @@ export const RULES: Rule[] = [
     detail: {
       ms: "Semak penerima dengan teliti. Wang yang dipindah ke akaun salah sukar dipulangkan.",
       en: "Check the recipient carefully. Money sent to the wrong account is hard to get back.",
+    },
+  },
+  // ——— Added 4 Dec (evening) from current alerts (MCMC, Maybank, NSRC/PDRM, scam.my) and news
+  // coverage of real 2025–26 message wording. Sources checked, not crawled from social media
+  // (platforms block that); the wording below is as quoted in the alerts and reports.
+  {
+    // JPJ / transport-department "senarai hitam" SMS. `arrest_threat` covers court summons; this
+    // covers the vehicle-licence flavour ("jpj-gov.online"). The link is named so it fires even
+    // without a licence-plate number in the text.
+    id: "vehicle_blacklist",
+    weight: 25,
+    any: [
+      /\b(senarai hitam|blacklist\w*)\b/i,
+      /\b(kenderaan|no\.? ?plat|nombor plat|lesen memandu|lesen (kenderaan|pemandu)|road ?tax|cukai jalan)\b[^.\n]{0,50}\b(dikesan|disekat|dibekukan|dibatalkan|saman|tunggakan|tamat)\b/i,
+      /\bjpj[^.\n]{0,30}\b(gov|online|saman|blacklist|senarai)\b/i,
+    ],
+    title: { ms: "Kononnya kenderaan atau lesen anda dalam senarai hitam", en: "Claims your vehicle or licence is blacklisted" },
+    detail: {
+      ms: "JPJ tidak hantar SMS begitu. Semak saman dan status lesen di portal rasmi JPJ atau MyJPJ.",
+      en: "JPJ doesn't send SMS like this. Check summons and licence status on the official JPJ portal or MyJPJ.",
+    },
+  },
+  {
+    // The overseas job trap (PDRM/MKN warnings): gaji dalam USD, tiket & hotel percuma, Kemboja /
+    // Myanmar / Thailand border. A job + an overseas posting: weak alone, but the pair is the bait.
+    id: "overseas_job",
+    weight: 25,
+    all: [
+      /\b(kerja|job|peluang|tawaran)\b[^.\n]{0,50}\b(luar negara|overseas|kemboja|cambodia|myanmar|thailand|vietnam|laos|dubai|singapore|sabah|sarawak)\b|\b(luar negara|overseas|kemboja|cambodia|myanmar)\b[^.\n]{0,50}\b(kerja|job|peluang|tawaran)\b/i,
+      /\b(gaji|salary|pendapatan|income)\b[^.\n]{0,30}\b(usd|us\$|dolar|dollar|\$\d|rm\s?\d{3,})\b|\b(tiket|flight|hotel|penginapan|visa|permit kerja|work ?permit)\b[^.\n]{0,30}\b(percuma|free|disediakan|provided|included)\b/i,
+    ],
+    title: { ms: "Tawaran kerja di luar negara yang terlalu indah", en: "An overseas job offer that's too good" },
+    detail: {
+      ms: "Ramai rakyat Malaysia diperdaya dengan kerja luar negara beri gaji tinggi, kemudian disekat dan dipaksa kerja untuk penipu. Semak dengan KDN atau imigresen dahulu.",
+      en: "Many Malaysians have been tricked by high-paying overseas jobs, then trapped and forced to work for scammers. Check with KDN or Immigration first.",
+    },
+  },
+  {
+    // The recovery scam: after being cheated once, a "wakil NSRC/polis/bank" offers to get the money
+    // back — for an upfront fee (Bukit Aman alert, Apr 2026).
+    id: "recovery_fee",
+    weight: 30,
+    all: [
+      /\b(dapatkan semula|pulihkan|kembalikan|recover\w*|refund|get (your )?money back)\b/i,
+      /\b(dana|fee|yuran|caj|deposit|bayar\w*|commission|komisen|upfront|dahulu|dulu|first)\b/i,
+    ],
+    title: { ms: "Tawaran dapatkan semula wang yang hilang", en: "An offer to recover money you lost" },
+    detail: {
+      ms: "Siapa yang boleh pulihkan wang anda akan minta bayaran dahulu. Polis dan bank tidak menuntut bayaran untuk kes scam. Ini penipuan kali kedua.",
+      en: "Anyone offering to recover your money for a fee is a second scam. Police and banks never charge to handle a scam case.",
+    },
+  },
+  {
+    // Mule-account recruitment (Utusan, Okt 2026): "pinjam/buka akaun bank untuk terima gaji" —
+    // the account becomes a laundering channel and the owner is the one arrested.
+    id: "rent_account",
+    weight: 30,
+    all: [
+      /\b(pinjam\w*|sewa|buka|daftar|rent|lend|open|register)\b[^.\n]{0,25}\b(akaun|account|atm|kad bank|bank card|cimb|maybank|bsn)\b/i,
+      /\b(gaji|salary|komisen|commission|upah|bayaran|payment|transfer (masuk|in)|terima (duit|wang|money))\b/i,
+    ],
+    title: { ms: "Minta pinjam atau buka akaun bank", en: "Asks to borrow or open a bank account" },
+    detail: {
+      ms: "Akaun anda boleh digunakan untuk larikan wang penipuan, dan anda yang akan disiasat. Jangan beri kad atau akaun anda kepada sesiapa.",
+      en: "Your account can be used to move scam money, and you will be the one investigated. Never hand anyone your card or account.",
+    },
+  },
+  {
+    // Fake card-transaction SMS (Maybank alert, Feb 2026): "card ending 4253 used at Google Pay…
+    // call this number if not you". Needs a transaction claim AND a contact/verify action so a
+    // genuine bank's "card used, call the number on your card" notice doesn't match.
+    id: "fake_transaction",
+    weight: 25,
+    all: [
+      /\b(card|kad|kredit|debit)\b[^.\n]{0,40}\b(used|dgunakan|digunakan|berjaya|charged|detransaksi|transaction)\b|\b(transaksi|transaction)\b[^.\n]{0,40}\b(dilakukan|berjaya|processed|made)\b/i,
+      /\b(hubungi|call|telephone|telefon|contact|klik|click|verify|sahkan|report)\b[^.\n]{0,40}\b(nombor|number|pautan|link|hotline|ejen|agent|kami)\b/i,
+    ],
+    title: { ms: "Transaksi kad kononnya bukan anda", en: "A card transaction supposedly not made by you" },
+    detail: {
+      ms: "Jangan hubungi nombor dalam mesej itu. Semak transaksi dalam aplikasi bank anda dan hubungi nombor belakang kad anda sendiri.",
+      en: "Don't call the number in the message. Check the transaction in your bank app and call the number on the back of your own card.",
     },
   },
 ];
