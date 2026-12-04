@@ -110,6 +110,11 @@ type CheckResponse = {
   extractedText?: string;                       // OCR result, only when the input was an image
   aiUsed: boolean;                              // false when the template explanation was used
   speechToken?: string;                         // signs the read-aloud text for POST /api/speak; absent when DEVICE_HASH_SALT isn't set
+  compare?: {                                   // "Bandingkan laman": the one link to picture, for POST /api/compare (4 Dec)
+    url: string;                                // the flagged link's destination, without ?query and #fragment
+    site: string;                               // the official domain the check matched, or ""
+    token: string;                              // HMAC of url + site
+  };                                            // absent for tiada_tanda, with no flagged link, or without FIRECRAWL_API_KEY
 };
 ```
 
@@ -188,13 +193,44 @@ type SpeakRequest = {
 };
 ```
 
-Only text that `/api/check` signed is accepted: `token` is an HMAC of `lang` + `text` keyed from `DEVICE_HASH_SALT` (`lib/speechToken.ts`), so this route can't be used as a free text-to-speech service. Nothing is stored or logged.
+Only text that `/api/check` signed is accepted: `token` is an HMAC of `lang` + `text` keyed from `DEVICE_HASH_SALT` (`lib/signedToken.ts`), so this route can't be used as a free text-to-speech service. Nothing is stored or logged.
 
 #### Responses
 - `200` with `Content-Type: audio/mpeg` and `Cache-Control: no-store`. The browser keeps the audio for the life of the result, so a replay costs nothing.
 - `403 invalid_token`: the text, language or token doesn't match. ILMU isn't called and no budget is used.
 - `503 speech_unavailable`: the daily voice budget is used up, or ILMU failed or timed out (15 s). The browser then uses the phone's own voice.
 - `400`, `403 forbidden_origin`, `413` (body > 10,000 characters), `429`: as for the other routes.
+
+---
+
+### `POST /api/compare`
+
+"Bandingkan laman" (4 Dec, `app/api/compare/route.ts`, `lib/links/compare.ts`). The result screen calls it by itself after the verdict is shown. Firecrawl takes a phone-sized picture (390×844, Malaysia) of the page behind the link and of the brand's official site (cached 24 h); ilmu-vision says which of our `official_sites` brands the page copies and whether it asks for a password, PIN or OTP. The verdict never changes here.
+
+#### Request
+
+```ts
+type CompareRequest = CheckResponse["compare"]; // { url, site, token } exactly as /api/check returned it
+```
+
+#### Response `200`
+
+```ts
+type CompareResponse = {
+  page: { host: string; image: string | null; gone: boolean; official: boolean }; // image: PNG data URL
+  official: { name: string; site: string; image: string | null } | null;          // the brand's real site
+  ilmuBrand: string | null;   // the brand ilmu-vision saw on the page (one of our names), or null
+  asksDetails: boolean;       // the page asks for a password, PIN, OTP/TAC or card number
+  aiUsed: boolean;
+};
+```
+
+`page.image: null` means no picture (`gone: true`: the page answered with an error, often a taken-down scam). `page.official: true` means the link ends on a real brand site; no "fake" label is shown.
+
+#### Errors
+- `403 invalid_token`: url, site or token don't match what `/api/check` signed. Nothing is spent.
+- `503 compare_unavailable`: the day's screenshot budget (80) is used up.
+- `400`, `403 forbidden_origin`, `413` (body > 5,000 characters), `429`: as for the other routes.
 
 ---
 
@@ -206,6 +242,8 @@ Only text that `/api/check` signed is accepted: `token` is an HMAC of `lang` + `
 | Vision calls per IP (screenshots, QR photos) | **20 / day**, checked before the global vision budget is spent | Like an exhausted vision budget: a screenshot gets `503 vision_unavailable`; a QR check runs without its photo. One client can't use up the whole global budget for everyone |
 | `POST /api/feedback` per IP | **20 / minute** (separate from the check limit) | `429 rate_limited` + `Retry-After` |
 | `POST /api/speak` per IP | **6 / minute** and **30 / day** | `429 rate_limited` + `Retry-After`; the phone's own voice is used instead |
+| `POST /api/compare` per IP | **4 / minute** and **20 / day** | `429 rate_limited`; the card says the picture couldn't be taken. Its vision call also counts toward the per-IP vision share |
+| Global Firecrawl screenshots | **80 / day** (free plan: 1,000 credits a month) | `503 compare_unavailable`; an official site picture past the budget is left out |
 | Global ILMU text calls (`ilmu-mini-v3.3`) | **300 / day** | Check still succeeds with the template explanation, `aiUsed: false` |
 | Global ILMU voice calls (`ilmu-tts-v2.1`) | **40 / day** (~RM 0.03–0.05 each, so ≤ ~RM 2 a day) | `503 speech_unavailable`; the phone's own voice is used instead |
 | Global ILMU vision calls (`ilmu-vision-v1.3`) | **100 / day** | `503 vision_unavailable`; the BM/EN message asks the user to paste the text instead (decided, PLAN §13 #21) |

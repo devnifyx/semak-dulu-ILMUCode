@@ -11,10 +11,20 @@ const mocks = vi.hoisted(() => ({
   logCheck: vi.fn(),
   saveFeedback: vi.fn(),
   speech: vi.fn(),
+  consumeScreenshotBudget: vi.fn(),
+  compareLink: vi.fn(),
 }));
 
 vi.mock("next/server", () => ({ after: (task: () => unknown) => task() }));
-vi.mock("@/lib/ratelimit", () => ({ checkRateLimit: mocks.checkRateLimit, consumeIlmuBudget: mocks.consumeIlmuBudget }));
+vi.mock("@/lib/ratelimit", () => ({
+  checkRateLimit: mocks.checkRateLimit,
+  consumeIlmuBudget: mocks.consumeIlmuBudget,
+  consumeScreenshotBudget: mocks.consumeScreenshotBudget,
+}));
+vi.mock("@/lib/links/compare", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/links/compare")>()),
+  compareLink: mocks.compareLink,
+}));
 vi.mock("@/lib/llm/ocr", () => ({ readScreenshot: mocks.readScreenshot }));
 vi.mock("@/lib/llm/qrPhoto", () => ({ readQrPhoto: mocks.readQrPhoto }));
 vi.mock("@/lib/llm/explain", async (importOriginal) => ({
@@ -30,8 +40,9 @@ vi.mock("@/lib/db", () => ({ logCheck: mocks.logCheck, saveFeedback: mocks.saveF
 const { POST: check } = await import("@/app/api/check/route");
 const { POST: feedback } = await import("@/app/api/feedback/route");
 const { POST: speak } = await import("@/app/api/speak/route");
+const { POST: compare } = await import("@/app/api/compare/route");
 const { speechText } = await import("@/lib/resultText");
-const { signSpeech } = await import("@/lib/speechToken");
+const { signCompare, signSpeech } = await import("@/lib/signedToken");
 
 const UUID = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
 const PNG = `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]).toString("base64")}`;
@@ -59,6 +70,8 @@ beforeEach(() => {
   mocks.readScreenshot.mockResolvedValue({ ok: true, text: SCAM });
   mocks.readQrPhoto.mockResolvedValue({ text: "", sticker: false });
   mocks.saveFeedback.mockResolvedValue("saved");
+  mocks.consumeScreenshotBudget.mockResolvedValue(true);
+  mocks.compareLink.mockResolvedValue({ page: { host: "evil.xyz", image: null, gone: true, official: false } });
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -310,6 +323,49 @@ describe("POST /api/speak", () => {
     expect(mocks.speech).not.toHaveBeenCalled();
     mocks.speech.mockResolvedValueOnce({ ok: false, reason: "timeout" });
     expect((await speak(post("/api/speak", signed()))).status).toBe(503);
+  });
+});
+
+describe("POST /api/compare", () => {
+  const url = "https://maybank2u-sahkan.xyz/login";
+  const signed = () => ({ url, site: "maybank2u.com.my", token: signCompare(url, "maybank2u.com.my")! });
+
+  it("compares the link and site /api/check signed", async () => {
+    const response = await compare(post("/api/compare", signed()));
+    expect(response.status).toBe(200);
+    expect(mocks.compareLink).toHaveBeenCalledWith(url, "maybank2u.com.my", expect.any(Object));
+    expect(mocks.consumeScreenshotBudget).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["another link", { url: "https://any-site-i-like.com/" }],
+    ["another official site", { site: "cimbclicks.com.my" }],
+    ["a made-up token", { token: "abc" }],
+  ])("refuses %s with 403, without spending a screenshot", async (_name, change) => {
+    expect((await compare(post("/api/compare", { ...signed(), ...change }))).status).toBe(403);
+    expect(mocks.consumeScreenshotBudget).not.toHaveBeenCalled();
+    expect(mocks.compareLink).not.toHaveBeenCalled();
+  });
+
+  it("says unavailable once the day's screenshot budget is spent", async () => {
+    mocks.consumeScreenshotBudget.mockResolvedValueOnce(false);
+    const response = await compare(post("/api/compare", signed()));
+    expect(response.status).toBe(503);
+    expect((await errorOf(response)).code).toBe("compare_unavailable");
+    expect(mocks.compareLink).not.toHaveBeenCalled();
+  });
+
+  it("rejects bad bodies, other schemes, big bodies, other sites and fast repeats", async () => {
+    expect((await compare(post("/api/compare", "{oops"))).status).toBe(400);
+    expect((await compare(post("/api/compare", { ...signed(), extra: 1 }))).status).toBe(400);
+    const file = "file:///etc/passwd";
+    expect((await compare(post("/api/compare", { url: file, site: "", token: signCompare(file, "")! }))).status).toBe(400);
+    expect((await compare(post("/api/compare", "x".repeat(5_001)))).status).toBe(413);
+    expect((await compare(post("/api/compare", signed(), { origin: "https://evil.example" }))).status).toBe(403);
+    mocks.checkRateLimit.mockResolvedValueOnce(30);
+    const limited = await compare(post("/api/compare", signed()));
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBe("30");
   });
 });
 

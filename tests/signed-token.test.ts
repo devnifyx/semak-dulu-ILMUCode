@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { signSpeech, verifySpeech } from "@/lib/speechToken";
+import { signSpeech, verifySpeech } from "@/lib/signedToken";
 
 describe("speech tokens", () => {
   afterEach(() => vi.unstubAllEnvs());

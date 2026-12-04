@@ -2,7 +2,7 @@ import { z } from "zod";
 import { apiError, clientIp, foreignOrigin } from "@/lib/http";
 import { speech } from "@/lib/llm/ilmu";
 import { checkRateLimit, consumeIlmuBudget } from "@/lib/ratelimit";
-import { verifySpeech } from "@/lib/speechToken";
+import { verifySpeech } from "@/lib/signedToken";
 
 // POST /api/speak (docs/API.md): reads a result aloud with ILMU text-to-speech (ilmu-tts-v2.1).
 // Only text signed by /api/check is accepted. Any failure here is fine: the browser falls back to

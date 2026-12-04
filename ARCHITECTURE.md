@@ -107,6 +107,8 @@ Per ILMU's docs, inference runs in Malaysia and requests aren't used for trainin
 10. Log              Insert a row into checks (no message text). Return the response.
 ```
 
+**After the response: "Bandingkan laman" (4 Dec, FR-21).** For the first link with warning signs of its own (not just a shortener) in a Bahaya/Berhati-hati result, the response carries `compare: { url, site, token }` (`lib/links/compare.ts` `pickCompareLink`; `?query`/`#` removed; token = HMAC). The result screen then calls `POST /api/compare` by itself: Firecrawl screenshots the page (390×844, mobile, Malaysia, ~6 s) and the official site (`shot:site:*`, cached 24 h); `ilmu-vision` names the copied brand from `official_sites` and whether the page asks for a password/OTP. The verdict is final before this starts and never changes; failures show a short notice.
+
 **Target latency:** under 5 s for text and under 10 s for screenshots. Show a progress state, since parents will tap again if nothing moves.
 
 ### ILMU error handling

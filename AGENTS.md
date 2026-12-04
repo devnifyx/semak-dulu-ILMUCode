@@ -71,7 +71,7 @@ npm scripts: `dev`, `build`, `start`, `lint`, `test` (vitest), `eval` (`scripts/
 - Extraction runs on the original text (so rules can see account numbers); **only redacted text** is sent to ILMU.
 - The scoring weights, hard overrides and thresholds in [ARCHITECTURE.md §5](ARCHITECTURE.md#5-scoring) are the single source of truth. Change them only together with an eval run, and update that section.
 - The LLM call is optional: every code path must still return a complete result when ILMU fails (`aiUsed: false`).
-- Link analysis never downloads or renders page bodies; it only follows redirects for known shorteners through the SSRF guard ([SECURITY.md §5](SECURITY.md#5-ssrf-and-outbound-requests)).
+- Link analysis never downloads or renders page bodies on our servers; it only follows redirects for known shorteners through the SSRF guard ([SECURITY.md §5](SECURITY.md#5-ssrf-and-outbound-requests)). The one exception is "Bandingkan laman" (4 Dec): Firecrawl's browser opens the page and we only download the finished picture from Firecrawl's storage host (`lib/links/screenshot.ts`).
 - Respect the global daily ILMU budget and per-IP rate limits ([docs/API.md](docs/API.md#3-rate-limits)).
 - No login, no user accounts, no new data stores, no new third-party services without the developer's approval.
 

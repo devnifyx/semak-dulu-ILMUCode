@@ -87,6 +87,8 @@ Before text goes to ILMU, `lib/redact.ts` masks IC numbers (`YYMMDD-PB-####`) an
 | VirusTotal v3 | URL **lookup only** (`GET /urls/{id}`); never submit new URLs for scanning | Submitted URLs become visible to the VirusTotal community and may contain personal tokens |
 | RDAP servers | Domain names | |
 | URL shorteners | `HEAD` requests to the short URL | Through the SSRF guard (§5) |
+| Firecrawl (`/v2/scrape`, screenshot) | One link per check that has warning signs, with everything after `?` and `#` removed; and official brand sites from `official_sites` | "Bandingkan laman" (4 Dec). Opened in Firecrawl's browser, never on our servers; `storeInCache: false`. The query string is dropped because scam links often carry a per-victim ID. Only links `/api/check` signed are sent (`/api/compare`) |
+| ILMU (`ilmu-vision-v1.3`), compare | The Firecrawl screenshot of that page (a public web page, not the user's message) + our brand names | Returns which brand the page copies and whether it asks for a password/OTP; never stored |
 
 ### 3.4 Logging rules
 - Never log request bodies, message/OCR text, explanations, full URLs, phone/IC/account numbers, raw IPs, device IDs or API keys.
@@ -112,7 +114,8 @@ Before text goes to ILMU, `lib/redact.ts` masks IC numbers (`YYMMDD-PB-####`) an
 | `SUPABASE_URL` | `lib/db.ts` | Not secret |
 | `SUPABASE_SERVICE_ROLE_KEY` | `lib/db.ts` (server only) | Bypasses RLS: treat as the most sensitive key |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | `lib/ratelimit.ts`, caches | |
-| `DEVICE_HASH_SALT` | Device hashing; also keys the read-aloud `speechToken` HMAC (separate purpose label) | Random ≥ 32 bytes; changing it resets unique-device counts. Without it, the ILMU voice is off and the phone's voice is used |
+| `FIRECRAWL_API_KEY` | `lib/links/screenshot.ts` (server only) | Optional: without it no comparison is offered. Free plan, 1,000 credits a month; our own cap is 80 screenshots a day |
+| `DEVICE_HASH_SALT` | Device hashing; also keys the read-aloud `speechToken` and the comparison `compare.token` HMACs (separate purpose labels, `lib/signedToken.ts`) | Random ≥ 32 bytes; changing it resets unique-device counts. Without it, the ILMU voice is off and the phone's voice is used |
 | `STATS_EXCLUDED_DEVICE_IDS` | `/statistik` | Optional, not secret: comma-separated device IDs of the developer's own phones/laptop, hashed before use |
 
 Rules:
@@ -134,7 +137,8 @@ The link unshortener is the only place where we fetch an attacker-chosen URL. Co
 4. **DNS rebinding:** a check-then-fetch can be bypassed if DNS changes between the two. **Implemented (step 1.3):** the check runs inside the request's own `lookup` hook (`guardedLookup` in `lib/links/ssrf-guard.ts`), so the socket can only connect to addresses that passed the block list; there is no second, unchecked resolution. IP-literal hosts skip DNS and are checked by `isAllowedTarget`. The block list uses Node's `net.BlockList`, which also matches IPv4-mapped IPv6 (`::ffff:10.0.0.1`).
 5. `HEAD` requests only, redirects followed by hand, max 5 hops, 3 s timeout per hop, no credentials in URLs; **never read or render response bodies**.
 6. Routes doing this run on the **Node.js runtime**, Next 16's default. (Under Cache Components the `runtime` export isn't allowed, and Edge is deprecated.)
-7. All other outbound calls (ILMU, Safe Browsing, URLhaus, VirusTotal, RDAP) go only to fixed, hard-coded hosts with timeouts. The same applies to the `.my` domain-age fallback (4 Dec): a single whois-protocol query to the hard-coded host `whois.mynic.my` port 43 (message: the domain being checked; reply: only the Creation Date is parsed, the rest of the whois reply — which contains registrant contact details — is discarded, never logged or stored; 32 KB cap, 3 s timeout, any failure = no signal).
+7. **"Bandingkan laman" (4 Dec, PLAN §13):** the page a suspicious link opens is pictured by **Firecrawl**, a third-party browser service, so our servers still never fetch or render it. Controls: only the link a check signed (HMAC, `lib/signedToken.ts`) is accepted by `/api/compare`; private/local addresses and URLs with credentials are refused (`isAllowedTarget`); `?query` and `#fragment` are removed first; the screenshot is downloaded only from `https://storage.googleapis.com` (pinned host, no redirects, ≤ 2 MB, PNG/JPEG/WebP checked by magic bytes) and sent to the phone as a data URL, so the CSP still allows images from our own origin only. Per-IP limits and a daily screenshot budget cap the Firecrawl credit.
+8. All other outbound calls (ILMU, Safe Browsing, URLhaus, VirusTotal, RDAP, Firecrawl) go only to fixed, hard-coded hosts with timeouts. The same applies to the `.my` domain-age fallback (4 Dec): a single whois-protocol query to the hard-coded host `whois.mynic.my` port 43 (message: the domain being checked; reply: only the Creation Date is parsed, the rest of the whois reply — which contains registrant contact details — is discarded, never logged or stored; 32 KB cap, 3 s timeout, any failure = no signal).
 
 ---
 

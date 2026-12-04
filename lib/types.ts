@@ -22,4 +22,18 @@ export type CheckResponse = {
   aiUsed: boolean;
   // Lets the read-aloud button ask /api/speak for the ILMU voice; absent when that isn't set up.
   speechToken?: string;
+  // The link the result screen compares with the brand's real site (POST /api/compare), signed so
+  // only this link is screenshotted. Absent for "tiada tanda", with no flagged link, or when off.
+  compare?: { url: string; site: string; token: string };
+};
+
+// docs/API.md: CompareResponse ("Bandingkan laman", POST /api/compare).
+export type CompareResult = {
+  // The page behind the link. image null: no picture (gone: the page answered with an error).
+  page: { host: string; image: string | null; gone: boolean; official: boolean };
+  // The brand's real website, when the check or ILMU found which brand the page copies.
+  official: { name: string; site: string; image: string | null } | null;
+  ilmuBrand: string | null; // the brand ilmu-vision saw on the page, from our own list
+  asksDetails: boolean; // ilmu-vision: the page asks for a password, PIN, OTP or card number
+  aiUsed: boolean;
 };

@@ -26,6 +26,9 @@ const schemas = {
     UPSTASH_REDIS_REST_URL: z.url(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
   }),
+  firecrawl: z.object({
+    FIRECRAWL_API_KEY: z.string().startsWith("fc-"),
+  }),
   deviceHash: z.object({
     DEVICE_HASH_SALT: z.string().min(32),
   }),

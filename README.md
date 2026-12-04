@@ -177,6 +177,7 @@ SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
+FIRECRAWL_API_KEY=           # optional: "Bandingkan laman" screenshots (firecrawl.dev, free plan)
 DEVICE_HASH_SALT=
 STATS_EXCLUDED_DEVICE_IDS=   # optional: your own devices' IDs, from /statistik?peranti=1 (simpler: open /?pembangun=1 once on each of your devices)
 ```

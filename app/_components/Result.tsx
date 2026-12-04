@@ -7,6 +7,7 @@ import { POLICE_CHECK_URL } from "@/lib/numberCheck";
 import { LINK_SIGNAL_BY_ID } from "@/lib/links/signals";
 import type { CheckResponse, Lang, Verdict } from "@/lib/types";
 import { copyAsync, copySync } from "./copyNow";
+import { CompareCard } from "./CompareCard";
 import { Feedback } from "./Feedback";
 import {
   ArrowDownIcon,
@@ -308,6 +309,11 @@ export function Result({
                   </div>
                 ))}
               </section>
+            )}
+
+            {/* Pictures of the link's page and the real site; loads by itself after the verdict. */}
+            {result.compare && (
+              <CompareCard key={result.compare.token} offer={result.compare} lang={lang} className={styles.o4} />
             )}
 
             {showExtracted && (

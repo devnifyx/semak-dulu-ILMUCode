@@ -1,0 +1,197 @@
+/* "Bandingkan laman" (CompareCard.tsx). The card shell and heading come from Result.module.css. */
+
+.loading {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.spinner {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  border: 3px solid var(--color-primary-tint);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.skeleton {
+  aspect-ratio: 390 / 844;
+  border-radius: var(--radius-md);
+  background: linear-gradient(100deg, #eef3f8 30%, #f8fafc 50%, #eef3f8 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-notice);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+/* What ILMU saw on the page: a finding, so it reads as a statement, not a warning banner. */
+.ilmu {
+  margin: 0;
+  font-weight: 700;
+}
+
+.asks {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--verdict-bahaya-tint);
+  color: var(--verdict-bahaya-text);
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.look {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* The point of the card: two addresses, one above the other, big enough to compare letter by letter. */
+.addresses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.addressFake,
+.addressReal {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 2px solid;
+  line-height: 1.35;
+}
+
+.addressFake {
+  border-color: var(--verdict-bahaya);
+  background: var(--verdict-bahaya-tint);
+  color: var(--verdict-bahaya-text);
+}
+
+.addressReal {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-hover);
+}
+
+.addressFake svg,
+.addressReal svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.addressHost {
+  display: block;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.addressLabel {
+  display: block;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+/* Two phone-shaped pictures side by side, even on a phone, so they can be compared at a glance. */
+.shots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 560px; /* on a computer, two phone pictures stay phone-sized instead of very tall */
+}
+
+.shotsOne {
+  display: grid;
+  grid-template-columns: minmax(0, 240px);
+  justify-content: center;
+}
+
+.shot {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.badgeFake,
+.badgeReal,
+.badgePage {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.badgeFake {
+  background: var(--verdict-bahaya);
+  color: var(--verdict-bahaya-on);
+}
+
+.badgeReal {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.badgePage {
+  background: var(--color-notice);
+  color: var(--color-ink);
+}
+
+.image,
+.imageFake,
+.imageReal {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  border: 3px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  user-select: none;
+  -webkit-touch-callout: none; /* no "open image" menu on a long press */
+}
+
+.imageFake {
+  border-color: var(--verdict-bahaya);
+}
+
+.imageReal {
+  border-color: var(--color-primary);
+}

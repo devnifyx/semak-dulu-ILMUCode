@@ -4,13 +4,14 @@ import { hashDevice, logCheck } from "@/lib/db";
 import { apiError, clientIp, foreignOrigin } from "@/lib/http";
 import { checkImageDataUrl } from "@/lib/image";
 import { analyzeLinks } from "@/lib/links/analyze";
+import { pickCompareLink } from "@/lib/links/compare";
 import { explain, templateExplanation } from "@/lib/llm/explain";
 import { readScreenshot } from "@/lib/llm/ocr";
 import { readQrPhoto } from "@/lib/llm/qrPhoto";
 import { runCheck } from "@/lib/pipeline";
 import { checkRateLimit, consumeIlmuBudget } from "@/lib/ratelimit";
 import { speechText } from "@/lib/resultText";
-import { signSpeech } from "@/lib/speechToken";
+import { signCompare, signSpeech } from "@/lib/signedToken";
 import type { Lang } from "@/lib/types";
 
 // POST /api/check (docs/API.md): message text, or a screenshot read by ilmu-vision.
@@ -100,6 +101,14 @@ async function visionAllowed(ip: string): Promise<boolean> {
   return (await checkRateLimit(ip, "vision")) === null && (await consumeIlmuBudget("vision"));
 }
 
+// "Bandingkan laman": offered only when Firecrawl is set up, for the one link worth a picture.
+function compareOffer(response: Parameters<typeof pickCompareLink>[0]) {
+  if (!process.env.FIRECRAWL_API_KEY) return {};
+  const link = pickCompareLink(response);
+  const token = link ? signCompare(link.url, link.site) : null;
+  return link && token ? { compare: { ...link, token } } : {};
+}
+
 export async function POST(request: Request) {
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) return error(413, "payload_too_large", "image_too_large", "ms");
@@ -178,7 +187,12 @@ export async function POST(request: Request) {
     );
     if (!recheck && !developer) after(() => logCheck(row));
     const speechToken = signSpeech(speechText(response, lang), lang) ?? undefined;
-    return Response.json({ ...response, ...(extractedText ? { extractedText } : {}), ...(speechToken ? { speechToken } : {}) });
+    return Response.json({
+      ...response,
+      ...(extractedText ? { extractedText } : {}),
+      ...(speechToken ? { speechToken } : {}),
+      ...compareOffer(response),
+    });
   } catch (err) {
     console.error(`[check] failed: ${err instanceof Error ? err.name : "unknown error"}`);
     return error(500, "internal_error", "internal_error", lang);
