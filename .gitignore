@@ -1,7 +1,14 @@
 # --- SemakDulu ---
-# Vendored third-party agent skills (Ponytail, UI UX Pro Max): installed locally,
-# not part of the submission. Sources and versions are recorded in SKILLS.md.
-.claude/skills/
+.claude/
+
+# Lighthouse reports saved from Chrome DevTools (results are summarised in CHANGELOG.md)
+*.report.html
+*.report.json
+
+# Editor folders and stray logs
+.vscode/
+.idea/
+*.log
 
 # Pre-build scratch folder (ILMU smoke test, local API key, test screenshots): never committed
 prebuild/
