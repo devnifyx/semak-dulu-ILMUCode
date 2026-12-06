@@ -7,9 +7,6 @@ import type { Lang, Verdict } from "@/lib/types";
 import { ChevronDownIcon, CircleAlertIcon, InfoIcon, TriangleAlertIcon } from "../_components/icons";
 import styles from "./statistik.module.css";
 
-// Stacked columns per day: 2px gaps, rounded ends, value on the cap, legend with icon + word, a readout
-// for the chosen day and a table view. No library. The readout sits above the plot, not in a pop-up,
-// because the plot scrolls sideways on phones and would clip it.
 const ORDER: Verdict[] = ["tiada_tanda", "berhati_hati", "bahaya"]; // bottom → top
 const SEGMENT_CLASS: Record<Verdict, string> = {
   bahaya: styles.segBahaya,
@@ -39,7 +36,6 @@ export function DailyChart({ days, lang }: { days: DayCount[]; lang: Lang }) {
   const t = STATS[lang];
   const max = niceMax(Math.max(0, ...days.map((d) => d.total)));
   const label = (v: Verdict) => VERDICT_TEXT[lang][v].label;
-  // Starts on the latest day with checks, so the line is never empty.
   const [active, setActive] = useState(() => Math.max(0, days.findLastIndex((d) => d.total > 0)));
   const shown = days[active];
 

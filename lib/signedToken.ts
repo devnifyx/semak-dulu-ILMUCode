@@ -3,9 +3,6 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "./env";
 import type { Lang } from "./types";
 
-// /api/check signs what the result screen may send back, so the credit-spending endpoints
-// (/api/speak, /api/compare) only act on things this server produced. Nothing is stored; keyed from
-// DEVICE_HASH_SALT, with a purpose label per use.
 function mac(label: string, parts: string[]): Buffer | null {
   let salt: string;
   try {
@@ -29,6 +26,5 @@ function verify(label: string, parts: string[], token: string): boolean {
 export const signSpeech = (text: string, lang: Lang) => sign("speak:v1", [lang, text]);
 export const verifySpeech = (text: string, lang: Lang, token: string) => verify("speak:v1", [lang, text], token);
 
-// site: the official domain to compare with, or "" when the check found no brand.
 export const signCompare = (url: string, site: string) => sign("compare:v1", [url, site]);
 export const verifyCompare = (url: string, site: string, token: string) => verify("compare:v1", [url, site], token);

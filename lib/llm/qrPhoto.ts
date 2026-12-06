@@ -32,7 +32,6 @@ export function parseQrPhoto(content: string): QrPhoto | null {
   try {
     const parsed = Output.safeParse(JSON.parse(unfenced));
     if (!parsed.success) return null;
-    // Drop an echo of our own instructions (ilmu-vision does this on empty pictures).
     const text = parsed.data.text.trim();
     const echo = text.toLowerCase() === USER_PROMPT.toLowerCase();
     return { text: echo ? "" : text.slice(0, MAX_TEXT), sticker: parsed.data.sticker };
@@ -41,7 +40,6 @@ export function parseQrPhoto(content: string): QrPhoto | null {
   }
 }
 
-// null: vision unavailable or an unusable answer. The QR's own content is still checked without it.
 export async function readQrPhoto(dataUrl: string): Promise<QrPhoto | null> {
   const result = await chat({
     model: OCR_MODEL,

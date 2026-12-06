@@ -14,9 +14,6 @@ import { speechText } from "@/lib/resultText";
 import { signCompare, signSpeech } from "@/lib/signedToken";
 import type { Lang } from "@/lib/types";
 
-// POST /api/check (docs/API.md): message text, or a screenshot read by ilmu-vision.
-// Runs on the Node.js runtime, the default under Cache Components (no `runtime` export allowed).
-
 const MAX_TEXT = 5_000;
 const MAX_BODY_BYTES = 3_000_000; // a 2 MB image is ~2.7 MB as base64
 
@@ -27,8 +24,6 @@ const Body = z
     source: z.enum(["paste", "share", "screenshot", "qr"]),
     lang: z.enum(["ms", "en"]),
     deviceId: z.uuid().optional(),
-    // The same message again in the other language (BM/EN switch on the result screen): already
-    // counted once, so it isn't logged again.
     recheck: z.literal(true).optional(),
     // A device the developer marked with ?pembangun=1: their own tests, not real use, so not logged.
     // Trusting the client is fine here: the flag can only remove the sender's own check.
@@ -36,12 +31,8 @@ const Body = z
     // The content of a QR code the phone found inside the screenshot (app/_components/scanQr.ts),
     // so a link hidden in a QR gets the same link checks. Untrusted, never stored, like the text.
     qr: z.string().trim().min(1).max(2_000).optional(),
-    // A language-switch recheck of a QR result whose photo looked like a stuck-on sticker: the
-    // photo isn't sent again, so the client says so. Trusting it is fine: it can only raise risk.
     qrSticker: z.literal(true).optional(),
   })
-  // screenshot: an image, no text. qr: the code's text, plus optionally its photo for ilmu-vision.
-  // paste / share: text only.
   .refine(
     (b) =>
       b.source === "screenshot"
@@ -90,18 +81,14 @@ function error(status: number, code: string, message: keyof typeof MESSAGES, lan
   return apiError(status, code, MESSAGES[message][lang], headers);
 }
 
-// Past the global daily budget, checks still work with the template explanation.
 async function explainWithinBudget(input: Parameters<typeof explain>[0]) {
   return (await consumeIlmuBudget("text")) ? explain(input) : templateExplanation(input.verdict, input.lang);
 }
 
-// A vision call needs both this IP's daily vision share and the global budget. The IP share is
-// checked first, so an IP over its share doesn't use up the global budget everyone relies on.
 async function visionAllowed(ip: string): Promise<boolean> {
   return (await checkRateLimit(ip, "vision")) === null && (await consumeIlmuBudget("vision"));
 }
 
-// "Bandingkan laman": offered only when Firecrawl is set up, for the one link worth a picture.
 function compareOffer(response: Parameters<typeof pickCompareLink>[0]) {
   if (!process.env.FIRECRAWL_API_KEY) return {};
   const link = pickCompareLink(response);
@@ -144,11 +131,7 @@ export async function POST(request: Request) {
     const ocr = (await visionAllowed(ip))
       ? await readScreenshot(image.dataUrl)
       : ({ ok: false, reason: "unavailable" } as const);
-    // The QR's content is kept whole and the transcription shortened to make room, so a long,
-    // wordy picture can't push the QR's link past the text limit, where it would go unchecked.
     if (ocr.ok) text = qr ? `${ocr.text.slice(0, MAX_TEXT - qr.length - 1)}\n${qr}` : ocr.text;
-    // A picture of just a QR code has no text to read, and vision may be down or over budget:
-    // the QR's content alone is still worth checking.
     else if (qr) text = qr;
     else {
       return ocr.reason === "unreadable"

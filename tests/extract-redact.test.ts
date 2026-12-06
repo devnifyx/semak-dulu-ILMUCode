@@ -26,7 +26,6 @@ describe("extract", () => {
     const nearBank = extract("Akaun Maybank, IC 850101145678");
     expect(nearBank.ics).toEqual(["850101145678"]);
     expect(nearBank.accounts).toEqual([]);
-    // 12 digits that don't start with a valid date stay an account number.
     expect(extract("Akaun Maybank 1122 3344 5566").accounts).toEqual(["112233445566"]);
   });
 
@@ -70,7 +69,6 @@ describe("redact", () => {
     expect(out).toContain("1122 XXXX 5566");
   });
 
-  // Second pass: groupings extract's tighter patterns don't cover are masked anyway.
   it("masks numbers in groupings extract misses", () => {
     const oddPhone = redact("Telefon anak saya 01 1234 5678, hubungi ye.", extract("Telefon anak saya 01 1234 5678, hubungi ye."));
     expect(oddPhone).toContain("01 1XXX XX78");

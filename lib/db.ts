@@ -23,7 +23,6 @@ export type FeedbackInput = { check_id: string; helpful?: boolean; actually_scam
 
 let warnedMissingConfig = false;
 
-// Returns null when Supabase isn't configured (logged once), otherwise the fetch Response.
 async function supabase(
   path: string,
   init: RequestInit & { headers?: Record<string, string> },
@@ -63,7 +62,6 @@ export async function logCheck(row: CheckRow): Promise<void> {
   }
 }
 
-// One feedback row per check (unique check_id): an upsert, so the latest answer wins.
 export async function saveFeedback(input: FeedbackInput): Promise<"saved" | "not_found" | "skipped" | "error"> {
   try {
     const res = await supabase("feedback?on_conflict=check_id", {
@@ -73,7 +71,6 @@ export async function saveFeedback(input: FeedbackInput): Promise<"saved" | "not
     });
     if (!res) return "skipped";
     if (res.ok) return "saved";
-    // 23503 = foreign key violation: no check with that ID.
     const body = (await res.json().catch(() => null)) as { code?: string } | null;
     if (body?.code === "23503") return "not_found";
     console.warn(`[db] feedback failed: HTTP ${res.status}`);
@@ -105,10 +102,8 @@ export async function fetchStatsRows(
   }
 }
 
-// The official_sites table (migration 0002): raw rows, validated by lib/links/official-sites.ts.
 export async function fetchOfficialSiteRows(): Promise<unknown[] | "not_configured" | "error"> {
   try {
-    // Longer timeout than logging: this runs once per 10 minutes.
     const res = await supabase("official_sites?select=name,keywords,domains&limit=1000", { method: "GET" }, 8_000);
     if (!res) return "not_configured";
     if (!res.ok) {

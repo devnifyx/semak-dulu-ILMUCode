@@ -18,8 +18,6 @@ export function redact(text: string, found: Extracted): string {
   for (const phone of found.phones) out = out.split(phone).join(maskDigits(phone, 3, 2));
   for (const account of found.accounts) out = out.replace(digitsPattern(account), (m) => maskDigits(m, 4, 4));
 
-  // Second pass: masks digit runs the tighter patterns miss ("01 1234 5678", an IC with slashes).
-  // Same-length, and URL tokens are skipped (their digits aren't personal and link checks need them).
   out = out.replace(LEFTOVER_RUN, (run, offset: number) =>
     URL_TOKEN.test(tokenAround(out, offset, run.length)) ? run : maskLeftover(run),
   );
@@ -27,7 +25,6 @@ export function redact(text: string, found: Extracted): string {
 }
 
 const LEFTOVER_RUN = /(?<![\d-])\d(?:[ -/]?\d){9,15}(?![\d-])/g;
-// Something URL-shaped in the same whitespace-delimited token: "http://…", "bit.ly/3xPosMY".
 const URL_TOKEN = /(?:https?:\/\/|www\.)|\.[a-z]{2,}(?=\/|\s|$)/i;
 
 function tokenAround(text: string, offset: number, length: number): string {
@@ -36,19 +33,16 @@ function tokenAround(text: string, offset: number, length: number): string {
   return before + text.slice(offset, offset + length) + after;
 }
 
-// IC-shaped (12 digits, valid birth date) → full mask; 10–11 digits → phone edges; else account edges.
 function maskLeftover(run: string): string {
   const digits = run.replace(/\D/g, "");
   if (/^\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{6}$/.test(digits)) return maskDigits(run, 0, 0);
   return maskDigits(run, digits.length <= 11 ? 3 : 4, digits.length <= 11 ? 2 : 4);
 }
 
-// For the result screen: "8604 •••• 5590".
 export function maskAccountForDisplay(digits: string): string {
   return `${digits.slice(0, 4)} •••• ${digits.slice(-4)}`;
 }
 
-// "+60 12-345 6789" → "0123456789": digits only, in the local form the police check page takes.
 export function phoneForCheck(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   return digits.startsWith("60") ? `0${digits.slice(2)}` : digits;
@@ -58,7 +52,6 @@ export function maskPhoneForDisplay(digits: string): string {
   return `${digits.slice(0, 3)} •••• ${digits.slice(-3)}`;
 }
 
-// Matches the account's digits even when the message groups them with spaces or dashes.
 function digitsPattern(digits: string): RegExp {
   return new RegExp(`(?<!\\d)${digits.split("").join("[ -]?")}(?!\\d)`, "g");
 }

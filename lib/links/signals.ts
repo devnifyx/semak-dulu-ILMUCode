@@ -1,5 +1,3 @@
-// Link signals with weights and wording (ARCHITECTURE.md §5, link signals). IDs are stored in
-// the database alongside rule IDs: never rename them.
 
 export type LinkSignal = {
   id: string;
@@ -76,7 +74,6 @@ export const LINK_SIGNALS: LinkSignal[] = [
     chip: { ms: "Bukan laman rasmi", en: "Not the official site" },
   },
   {
-    // The message names a bank but no link goes to that bank's domains.
     id: "brand_mismatch",
     weight: 25,
     title: { ms: "Pautan bukan laman organisasi yang disebut", en: "The link isn't the organisation named" },
@@ -158,7 +155,6 @@ export const LINK_SIGNALS: LinkSignal[] = [
   },
   {
     id: "hidden_tricks",
-    // Alone it stays under the caution line: app links (google.com/url?q=…) also hide a link inside.
     weight: 15,
     title: { ms: "Pautan guna helah tersembunyi", en: "Link uses hidden tricks" },
     detail: {
@@ -168,7 +164,6 @@ export const LINK_SIGNALS: LinkSignal[] = [
     chip: { ms: "Helah tersembunyi", en: "Hidden tricks" },
   },
   {
-    // The `.apk` text rule already forces Bahaya; this only labels the link itself (no extra weight).
     id: "apk_link",
     weight: 0,
     title: { ms: "Pautan fail aplikasi (.apk)", en: "App file link (.apk)" },

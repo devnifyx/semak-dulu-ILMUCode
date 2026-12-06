@@ -11,8 +11,6 @@ type Texts = (typeof UI)[Lang];
 
 type Phase = "idle" | "loading" | "playing";
 
-// Reads the result aloud: the ILMU voice via /api/speak (only text /api/check signed), else the
-// phone's own voice (Malay, else Indonesian). Hidden only when neither is possible.
 export function ListenButton({ result, lang, t }: { result: CheckResponse; lang: Lang; t: Texts }) {
   const [phoneVoice, setPhoneVoice] = useState<SpeechSynthesisVoice | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -22,13 +20,11 @@ export function ListenButton({ result, lang, t }: { result: CheckResponse; lang:
   useEffect(() => {
     const current = audio.current;
     const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
-    // Chrome loads voices late and announces them with "voiceschanged".
     const update = () => setPhoneVoice(synth ? pickVoice(synth.getVoices(), lang) : null);
     update();
     synth?.addEventListener("voiceschanged", update);
     return () => {
       synth?.removeEventListener("voiceschanged", update);
-      // Stop talking when the user leaves the result.
       synth?.cancel();
       current.abort?.abort();
       current.source?.stop();
@@ -51,7 +47,6 @@ export function ListenButton({ result, lang, t }: { result: CheckResponse; lang:
     if (!phoneVoice) return false;
     const synth = window.speechSynthesis;
     synth.cancel();
-    // Sentence by sentence: Chrome cuts off long utterances after ~15 s.
     const parts = speechParts(result, lang);
     parts.forEach((text, i) => {
       const utterance = new SpeechSynthesisUtterance(text);
@@ -79,11 +74,8 @@ export function ListenButton({ result, lang, t }: { result: CheckResponse; lang:
   }
 
   async function speakWithIlmu(token: string) {
-    // Older iPhones (before iOS 14.5) only have the prefixed name.
     const Ctx = window.AudioContext ?? (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return fallBack();
-    // Create and resume the AudioContext inside the tap: iPhones only allow sound started by a tap,
-    // and the fetch below would otherwise lose that permission.
     const ctx = (audio.current.ctx ??= new Ctx());
     void ctx.resume();
     if (audio.current.buffer) return play(ctx, audio.current.buffer); // replay costs no credit
@@ -140,8 +132,6 @@ export function ListenButton({ result, lang, t }: { result: CheckResponse; lang:
   );
 }
 
-// Shares the verdict (never the message) through the phone's share sheet, e.g. to a family WhatsApp
-// chat. Without a share sheet (most desktop browsers) the text is copied instead.
 export function ShareButton({ result, lang, t }: { result: CheckResponse; lang: Lang; t: Texts }) {
   const [copied, setCopied] = useState(false);
   const busy = useRef(false);
@@ -158,13 +148,11 @@ export function ShareButton({ result, lang, t }: { result: CheckResponse; lang: 
         setCopied(true);
       }
     } catch {
-      // Closing the share sheet throws AbortError: nothing to tell the user.
     } finally {
       busy.current = false;
     }
   }
 
-  // shareStack: the note spans under both buttons instead of squeezing under this one (Result's grid).
   return (
     <div className={styles.shareStack}>
       <button type="button" className={styles.action} onClick={() => void share()}>

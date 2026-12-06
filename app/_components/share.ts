@@ -1,5 +1,3 @@
-// Android Share Target, page side (FR-17). public/sw.js stores what was shared; we read it once,
-// delete it straight away, and ignore anything older than 10 minutes.
 const SHARE_CACHE = "semakdulu-share";
 const MAX_AGE_MS = 10 * 60 * 1000;
 
@@ -8,7 +6,6 @@ export type Shared = { kind: "text"; text: string } | { kind: "image"; file: Fil
 export function registerServiceWorker(): void {
   if (!("serviceWorker" in navigator)) return;
   navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {
-    // No service worker (private mode, old browser): sharing falls back to /share → home page.
   });
 }
 
@@ -29,7 +26,6 @@ export async function takeShared(): Promise<Shared | null> {
       return { kind: "image", file: new File([blob], "shared-screenshot", { type: blob.type }) };
     }
   } catch {
-    // Storage unavailable: behave as if nothing was shared.
   }
   return null;
 }

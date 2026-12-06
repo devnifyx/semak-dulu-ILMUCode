@@ -1,4 +1,3 @@
-/* "Bandingkan laman" (CompareCard.tsx). The card shell and heading come from Result.module.css. */
 
 .loading {
   margin: 0;
@@ -53,7 +52,6 @@
   line-height: 1.45;
 }
 
-/* What ILMU saw on the page: a finding, so it reads as a statement, not a warning banner. */
 .ilmu {
   margin: 0;
   font-weight: 700;
@@ -74,7 +72,6 @@
   font-weight: 600;
 }
 
-/* The point of the card: two addresses, one above the other, big enough to compare letter by letter. */
 .addresses {
   margin: 0;
   padding: 0;
@@ -127,7 +124,6 @@
   font-weight: 600;
 }
 
-/* Two phone-shaped pictures side by side, even on a phone, so they can be compared at a glance. */
 .shots {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

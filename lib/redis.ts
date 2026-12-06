@@ -1,8 +1,6 @@
 import "server-only";
 import { env } from "./env";
 
-// Tiny Upstash REST client (plain fetch, no SDK). Returns null when Upstash isn't configured or
-// fails, so callers fall back to per-instance memory. Keys never contain raw IPs or URLs.
 export async function redisPipeline(commands: (string | number)[][]): Promise<unknown[] | null> {
   let config: ReturnType<typeof env<"upstash">>;
   try {
@@ -25,7 +23,6 @@ export async function redisPipeline(commands: (string | number)[][]): Promise<un
   }
 }
 
-// Short-lived cache (VirusTotal results). Memory fallback is per server instance.
 const memoryCache = new Map<string, { value: string; expires: number }>();
 
 export async function cacheGet(key: string): Promise<string | null> {

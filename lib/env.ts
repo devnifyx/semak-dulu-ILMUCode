@@ -32,7 +32,6 @@ const schemas = {
     DEVICE_HASH_SALT: z.string().min(32),
   }),
   stats: z.object({
-    // Comma-separated raw device IDs (from /statistik?peranti=1) whose checks don't count.
     STATS_EXCLUDED_DEVICE_IDS: z.string().default(""),
   }),
 };

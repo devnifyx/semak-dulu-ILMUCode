@@ -5,8 +5,6 @@ import type { UI } from "@/lib/i18n";
 import { CheckIcon, ThumbsDownIcon, ThumbsUpIcon } from "./icons";
 import styles from "./Result.module.css";
 
-// FR-15: "Was this helpful?" then an optional "Was it really a scam?" (accuracy evidence for
-// /statistik and the eval). Feedback is best-effort: the user always sees thanks.
 type Answer = boolean | null;
 
 async function send(checkId: string, body: { helpful?: boolean; actuallyScam?: boolean }) {
@@ -17,7 +15,6 @@ async function send(checkId: string, body: { helpful?: boolean; actuallyScam?: b
       body: JSON.stringify({ checkId, ...body }),
     });
   } catch {
-    // Offline or blocked: feedback is optional, so we don't bother the user.
   }
 }
 
@@ -40,8 +37,6 @@ function Choice({
   );
 }
 
-// record: false on a developer device, whose check wasn't logged; the buttons still respond.
-// Answers can be changed freely; nothing is sent until "Hantar", which sends both in one request.
 export function Feedback({ checkId, t, record }: { checkId: string; t: (typeof UI)["ms" | "en"]; record: boolean }) {
   const [helpful, setHelpful] = useState<Answer>(null);
   const [scam, setScam] = useState<Answer>(null);

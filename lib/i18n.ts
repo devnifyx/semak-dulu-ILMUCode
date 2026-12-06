@@ -108,11 +108,9 @@ export const UI = {
     compareAltReal: (site: string) => `Gambar laman rasmi ${site}`,
     numbersH: "Nombor dalam mesej",
     numbersDesc: "Semak sama ada nombor ini pernah dilaporkan kepada polis.",
-    // Says what really happens (copy, then open), so an empty police page doesn't look broken.
     numberCheck: "Salin & buka laman polis",
     numberCheckFor: (masked: string) => `Salin ${masked} & buka laman polis`,
     numberWillCopy: "Nombor akan disalin.",
-    // The police page's own labels, so older users can match the words on screen.
     pickAccount: "Di laman polis, pastikan Kategori “No Akaun Bank”, kemudian tekan lama pada kotak nombor dan pilih Tampal.",
     pickPhone: "Di laman polis, pilih Kategori “No Telefon”, kemudian tekan lama pada kotak nombor dan pilih Tampal.",
     numberLink: "Ada nombor sahaja? Semak nombor",
@@ -149,9 +147,7 @@ export const UI = {
     shareCopied: "Keputusan disalin. Tampal dalam WhatsApp keluarga.",
     shareIntro: "Saya dapat satu mesej yang mencurigakan. Saya sudah semak dengan SemakDulu.",
     shareVerdict: "Keputusan:",
-    // The family can't see the message (it is never shared), so ask for a call, not a "look".
     shareAsk: "Boleh telefon saya sekejap? Saya nak tanya dulu sebelum buat apa-apa.",
-    // Labelled, so the link isn't mistaken for the suspicious message itself.
     shareLink: (url: string) => `SemakDulu (untuk semak mesej penipuan): ${url}`,
     disclaimer:
       "SemakDulu membantu anda menyemak, tetapi bukan jaminan. Jika ragu-ragu, telefon bank anda guna nombor di belakang kad, atau NSRC",
@@ -265,7 +261,6 @@ export const UI = {
     numberCheck: "Copy & open police page",
     numberCheckFor: (masked: string) => `Copy ${masked} & open police page`,
     numberWillCopy: "The number will be copied.",
-    // The police page opens in Malay, so its labels stay in Malay here.
     pickAccount: "On the police page, make sure Kategori is “No Akaun Bank”, then press and hold the number box and choose Tampal (Paste).",
     pickPhone: "On the police page, choose Kategori “No Telefon”, then press and hold the number box and choose Tampal (Paste).",
     numberLink: "Only have a number? Check it",
@@ -334,7 +329,6 @@ export const VERDICT_TEXT: Record<Lang, Record<Verdict, { label: string; sub: st
   },
 };
 
-// Used when ILMU is unavailable (ARCHITECTURE.md §1, principle 3).
 export const TEMPLATE: Record<Lang, Record<Verdict, { explanation: string; tips: string[] }>> = {
   ms: {
     bahaya: {
@@ -382,7 +376,6 @@ export const TEMPLATE: Record<Lang, Record<Verdict, { explanation: string; tips:
   },
 };
 
-// /statistik (judge-facing). Numbers come from Supabase; nothing here is invented.
 export const STATS = {
   ms: {
     title: "Statistik penggunaan",

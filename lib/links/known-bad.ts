@@ -2,9 +2,6 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { cacheGet, cacheSet } from "../redis";
 
-// Links an outside service called dangerous, remembered 7 days so the next person is warned at once.
-// Only a hash of the link is stored (links can carry phone or IC numbers), and only outside
-// verdicts, never ours, or anyone could get a real shop's link flagged for everyone.
 const KEEP_SECONDS = 7 * 24 * 60 * 60;
 const REMEMBERED = new Set(["safe_browsing", "urlhaus_listed", "vt_malicious"]);
 
@@ -24,7 +21,6 @@ export async function knownBadLinks(urls: string[]): Promise<Map<string, string[
         const flags = rememberedFlags(JSON.parse(cached));
         if (flags.length) found.set(url, flags);
       } catch {
-        // A damaged entry is ignored; the link is simply checked fresh.
       }
     }),
   );

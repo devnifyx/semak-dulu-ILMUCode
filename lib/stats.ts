@@ -4,8 +4,6 @@ import { fetchStatsRows, hashDevice, type StatsCheckRow, type StatsFeedbackRow }
 import { env } from "./env";
 import type { Verdict } from "./types";
 
-// /statistik numbers (FR-08). Only real users count: checks from 1 Dec 2026 (Malaysia time)
-// onwards, excluding the developer's own devices (PLAN §13 #12).
 export const STATS_START = "2026-12-01";
 const STATS_START_ISO = "2026-11-30T16:00:00Z"; // 1 Dec 00:00 in Asia/Kuala_Lumpur
 const MIN_LAST_DAY = "2026-12-07"; // always show the whole build week
@@ -74,8 +72,6 @@ export function computeStats(
   };
 }
 
-// Cached for about a minute ("minutes" profile), so busy days cost one DB read a minute.
-// "not_configured" until Supabase is set up; "error" when the read fails (cached for the same minute).
 export async function getStats(): Promise<Stats | "not_configured" | "error"> {
   "use cache";
   cacheLife("minutes");

@@ -10,8 +10,6 @@ const EXPLAIN_TIMEOUT_MS = 8_000;
 const EXPLAIN_MAX_TOKENS = 400;
 const TAG = "mesej_tidak_dipercayai";
 
-// Rule 2 says "never less cautious" rather than "agree", so when ai_risk "high" raises the verdict
-// the explanation already says why.
 const SYSTEM: Record<Lang, string> = {
   ms: `Anda ialah pembantu keselamatan "SemakDulu". Tugas anda: terangkan risiko penipuan (scam) sesuatu mesej kepada warga emas di Malaysia.
 
@@ -48,10 +46,8 @@ const OutputSchema = z.object({
 
 export type Explanation = { explanation: string; tips: string[]; aiRisk: AiRisk | null; aiUsed: boolean };
 
-// source "qr": the text came from a QR code, so the model looks for QR-specific scam signs (rule 6).
 export function buildUserPrompt(redactedText: string, signals: string[], verdict: Verdict, lang: Lang, source?: Source): string {
   const boundary = randomUUID().slice(0, 8);
-  // Neutralise fake opening/closing tags a scammer might include to escape the wrapper.
   const safe = redactedText.replace(new RegExp(`</?${TAG}[^>]*>`, "gi"), "[tag]");
   const [verdictKey, signalsKey] = lang === "ms" ? ["keputusan_sistem", "tanda_dikesan"] : ["system_verdict", "signals_found"];
   return [
@@ -65,29 +61,18 @@ export function buildUserPrompt(redactedText: string, signals: string[], verdict
   ].join("\n");
 }
 
-// Flags only AFFIRMATIVE claims that the message is safe (ARCHITECTURE.md §1, principle 2).
-// BM: a whole-word "selamat" that isn't negated, quoted, a greeting or advice about the reader's own
-// safety ("keselamatan" and "menyelamatkan" don't count). EN: only "<it> is/looks/seems safe" or
-// "safe to click/open…", so "keep your TAC safe" is allowed. Greetings and travel wishes
-// ("selamat pagi", "selamat sampai") are not verdicts.
 const BM_GREETING = /^\s+(pagi|tengah\s*hari|petang|malam|datang|hari|tinggal|jalan|menyambut|sampai|tiba|pulang|balik)/i;
-// Advice for the reader, not a verdict on the message: "jumpa di tempat yang selamat", "sampai dengan selamat".
 const BM_ADVICE_BEFORE = /\b(tempat|lokasi|kawasan)(\s+(yang|awam))*\s*$|\b(dengan|secara)\s*$/i;
 const BM_NEGATION = /\b(jangan|tidak|tak|bukan|belum|kononnya|mengatakan|kata|dakwa|mengaku|seolah)\b[^.!?]*$/i;
 const EN_SAFE_CLAIM =
   /\b(is|looks|seems|appears|be)\s+(to\s+be\s+)?(completely\s+|totally\s+|perfectly\s+|probably\s+|likely\s+)?safe\b(?!\s+account)|\bsafe\s+to\s+(click|open|reply|use|trust|pay|follow)\b|\b(is|looks\s+like|seems\s+like|seems\s+to\s+be|appears\s+to\s+be|be)\s+(a\s+|an\s+)?(real|genuine|legitimate|legit|authentic)\b/gi;
-// "Looks like a genuine/valid message" is a guarantee in disguise too.
 const BM_GENUINE_CLAIM =
   /\b(kelihatan|nampak|adalah|ialah|seperti)\s+(seperti\s+)?((mesej|notifikasi|makluman|pemberitahuan)\s+)?(yang\s+)?(sah|tulen|asli)\b/i;
 
-// Reassurance in other words: the scammer writes the message and can steer the model into vouching for
-// it. These catch "official"/"real", a go-ahead and advice to open the link. A negation, condition or
-// contrast makes the sentence a warning, so it passes. Advice about official channels never matches.
 const OFFICIAL_CLAIM =
   /\b(kelihatan|nampak|adalah|ialah|merupakan)\s+(seperti\s+)?((mesej|notifikasi|makluman|pemberitahuan|surat)\s+)?(yang\s+)?(rasmi|sebenar)\b|\b(daripada|dari)\s+bank\s+(yang\s+)?sebenar\b|\b(is|looks\s+like|seems\s+to\s+be|appears\s+to\s+be)\s+(an?\s+|the\s+)?official\b|\bfrom\s+(your|the)\s+real\s+bank\b/gi;
 const GO_AHEAD =
   /\bboleh\s+(teruskan|meneruskan|percaya|klik|tekan\s+pautan|buka\s+pautan|ikut\s+arahan)\b|\b(tidak|tak)\s+perlu\s+(risau|bimbang)\b|\bcan\s+(go\s+ahead|proceed|trust\s+(it|this|the)|click|tap\s+the\s+link|open\s+the\s+link|follow\s+the\s+(link|instructions))\b|\bno\s+need\s+to\s+worry\b/gi;
-// "pautan rasmi" is no escape hatch: the scammer's own text can call its link official.
 const OPEN_LINK = /\b(klik|tekan|buka)\s+(pautan|link)\b|\b(click|tap|open)\s+(on\s+)?(the|this)\s+(link|url)\b/gi;
 const WARNING_BEFORE =
   /\b(jangan|tidak|tak|bukan|belum|kononnya|mengatakan|kata|dakwa|mendakwa|mengaku|seolah|cuba|menyamar|berpura|sebelum|jika|kalau|sekiranya|not|never|don'?t|doesn'?t|isn'?t|won'?t|claims?|pretends?|tries|trying|before|if|unless)\b[^.!?]*$/i;

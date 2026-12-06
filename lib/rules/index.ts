@@ -14,8 +14,6 @@ function matches(rule: Rule, text: string, found: Extracted): boolean {
 }
 
 export function evaluateRules(text: string, found: Extracted): RuleHit[] {
-  // Line breaks are often just wrapping (WhatsApp bubbles, OCR of screenshots), so
-  // "akaun\nselamat" must match like "akaun selamat".
   const flat = text.replace(/\s+/g, " ");
   return RULES.filter((rule) => matches(rule, flat, found)).map((rule) => ({
     id: rule.id,
@@ -24,7 +22,6 @@ export function evaluateRules(text: string, found: Extracted): RuleHit[] {
   }));
 }
 
-// Wording for text rules and link signals alike (both are "warning signs" to the user).
 export function reasonsFor(hits: RuleHit[], lang: Lang): Reason[] {
   return hits.flatMap((hit) => {
     const source = RULES.find((r) => r.id === hit.id) ?? LINK_SIGNAL_BY_ID.get(hit.id) ?? QR_SIGNALS.get(hit.id);
@@ -55,7 +52,6 @@ export function matchedPhrases(text: string, hits: RuleHit[]): string[] {
   return [...new Set(phrases)].slice(0, MAX_PHRASES);
 }
 
-// One hit per link-signal ID, however many links carry it.
 export function linkHits(links: { flags: string[] }[]): RuleHit[] {
   const ids = [...new Set(links.flatMap((l) => l.flags))];
   return ids.flatMap((id) => {

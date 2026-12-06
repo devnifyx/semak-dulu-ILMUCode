@@ -12,18 +12,14 @@ type Span = { start: number; end: number };
 
 const TRAILING_PUNCTUATION = /[.,;:!?'"”’)\]}>]+$/;
 
-// Links with a scheme or www., plus bare domains on common scam TLDs (scammers often drop "http").
 const URL_WITH_SCHEME = /\b(?:https?:\/\/|www\.)[^\s<>"“”]+/gi;
 const BARE_DOMAIN =
   /(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|my|net|org|info|xyz|top|icu|click|site|online|link|live|shop|vip|cc|co|io|app|me|ly|buzz|cyou|lol|asia)(?:\/[^\s<>"“”]*)?(?![\w-])/gi;
 
-// Malaysian mobile (01x) and landline (03–09) numbers, with optional +60 / 60.
 const PHONE = /(?<![\d+])(?:\+?60[\s-]?|0)(?:1\d[\s-]?\d{3,4}[\s-]?\d{4}|[3-9][\s-]?\d{3,4}[\s-]?\d{4})(?!\d)/g;
 
-// MyKad YYMMDD-PB-####. A 12-digit run starting with a valid date counts as an IC, so it is masked fully.
 const IC = /(?<![\d-])\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[- ]?\d{2}[- ]?\d{4}(?![\d-])/g;
 
-// 10–16 digits, optionally grouped by spaces or dashes.
 const DIGIT_RUN = /(?<![\d-])\d(?:[ -]?\d){9,15}(?![\d-])/g;
 const BANK_WORDS =
   /akaun|account|acc\b|a\/c|no\.? ?akaun|bank|maybank|cimb|public ?bank|rhb|hong leong|ambank|bank islam|bsn|rakyat|affin|alliance|ocbc|uob|hsbc|tng|touch ?'?n ?go/i;
@@ -66,7 +62,6 @@ function unique(values: string[]): string[] {
   return [...new Set(values)];
 }
 
-// Registrable-ish domain of a URL, lower-cased, without "www." (stored in the DB; no path or query).
 export function domainOf(url: string): string | null {
   try {
     const withScheme = /^https?:\/\//i.test(url) ? url : `http://${url}`;

@@ -9,8 +9,6 @@ import resultStyles from "./Result.module.css";
 
 type Offer = NonNullable<CheckResponse["compare"]>;
 
-// One request per signed link per tab: a BM/EN switch rechecks the same message, and the
-// pictures shouldn't be paid for twice.
 const requests = new Map<string, Promise<CompareResult | null>>();
 
 function requestCompare(offer: Offer): Promise<CompareResult | null> {
@@ -29,9 +27,6 @@ function requestCompare(offer: Offer): Promise<CompareResult | null> {
   return pending;
 }
 
-// "Bandingkan laman": loads by itself under the verdict, which never changes. The message is the
-// address, not the look: a copied page can look identical. Both pictures are plain images (never
-// links), sent as data URLs. The parent's key={offer.token} restarts loading for a different link.
 export function CompareCard({ offer, lang, className }: { offer: Offer; lang: Lang; className: string }) {
   const t = UI[lang];
   const [state, setState] = useState<{ done: false } | { done: true; result: CompareResult | null }>({ done: false });

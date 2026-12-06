@@ -1,4 +1,3 @@
-// Shrinks a screenshot on the phone before upload (FR-11): ≤ 1600 px on the long side, ≤ 2 MB as JPEG.
 const MAX_SIDE = 1600;
 const MAX_BYTES = 2 * 1024 * 1024;
 

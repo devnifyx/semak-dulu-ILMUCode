@@ -28,14 +28,12 @@ import {
 import styles from "./Result.module.css";
 import { ListenButton, ShareButton } from "./ResultActions";
 
-
 const BANNER: Record<Verdict, string> = {
   bahaya: styles.bannerBahaya,
   berhati_hati: styles.bannerBerhati,
   tiada_tanda: styles.bannerTiada,
 };
 
-// Icon circles and ticks follow the verdict: red, amber, or the app's blue (never green).
 const TONE: Record<Verdict, string> = {
   bahaya: styles.toneBahaya,
   berhati_hati: styles.toneBerhati,
@@ -51,7 +49,6 @@ function CardHead({ icon, children }: { icon: React.ReactNode; children: React.R
   );
 }
 
-// Colour + icon + word, never colour alone (FR-02). Grey, not green, for "no red flags".
 function VerdictIcon({ verdict }: { verdict: Verdict }) {
   if (verdict === "bahaya") return <TriangleAlertIcon size={52} />;
   if (verdict === "berhati_hati") return <CircleAlertIcon size={52} />;
@@ -68,11 +65,8 @@ export function Result({
 }: {
   result: CheckResponse;
   lang: Lang;
-  // The message that was checked (or the text read from the screenshot), kept only in this tab.
   message: string;
-  // The check was of a scanned QR code: its link is "in the QR code", not "in the message".
   fromQr?: boolean;
-  // A developer device (?pembangun=1): its check wasn't logged, so feedback has nothing to attach to.
   developer: boolean;
   onCheckAnother: () => void;
 }) {
@@ -80,15 +74,12 @@ export function Result({
   const v = VERDICT_TEXT[lang][result.verdict];
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
-  // The words that set off a rule, plus any flagged link, marked in the user's own message.
   const segments = markSegments(message, [
     ...(result.highlights ?? []),
     ...result.links.filter((l) => l.flags.length > 0).map((l) => l.url),
   ]);
   const hasMarks = segments.some((s) => s.marked);
   const showExtracted = Boolean(result.extractedText) && !hasMarks;
-  // Warning signs, links or screenshot text go in the right-hand column on a computer. With none of
-  // them (e.g. "Tiada tanda") the feedback card moves there, so the result still fills the width.
   const hasSide = result.reasons.length > 0 || result.links.length > 0 || showExtracted;
   const feedback = (
     <div className={styles.o7}>
@@ -100,20 +91,15 @@ export function Result({
     ...result.phones.map((n) => ({ ...n, kind: "phone" as const })),
   ];
 
-  // What was found, at a glance: the result runs to several screens. Each item jumps to its section.
   const summary = [
     { href: "#tanda", count: result.reasons.length, label: t.summarySigns(result.reasons.length) },
     { href: "#pautan", count: result.links.length, label: t.summaryLinks(result.links.length) },
     { href: "#nombor", count: numbers.length, label: t.summaryNumbers(numbers.length) },
   ].filter((item) => item.count > 0);
 
-  // Move focus to the verdict so screen readers announce it straight away.
   useEffect(() => headingRef.current?.focus(), []);
 
-  // The police page has no API and asks for a typed picture code: copy the number for the user,
-  // then open the page so they can paste it in.
   async function openNumberCheck(raw: string) {
-    // If both copies fail, the number is still on screen to type.
     if (copySync(raw) || (await copyAsync(raw))) setCopiedNumber(raw);
     window.open(POLICE_CHECK_URL, "_blank", "noopener,noreferrer");
   }
@@ -317,8 +303,6 @@ export function Result({
             )}
 
             {showExtracted && (
-              // Open on "Tiada tanda": the verdict rests on what ilmu-vision read, so the user should see it
-              // and notice if part of their message is missing (a scam may try to hide from the reader).
               <details className={`${styles.details} ${styles.o6}`} open={result.verdict === "tiada_tanda"}>
                 <summary className={styles.detailsSummary}>
                   <span>{t.extractedH}</span>

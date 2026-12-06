@@ -26,7 +26,6 @@ describe("claimsSafe", () => {
       "It appears to be a legitimate notice.",
       "Mesej ini kelihatan seperti mesej sah daripada bank.",
       "Ini adalah makluman yang tulen.",
-      // Reassures about the link's site
       "Laman dibina menggunakan perkhidmatan percuma seperti Wix, yang biasanya selamat tetapi kurang profesional.",
       "Laman ini selamat untuk dibuka.",
       "Tempat ini selamat.",
@@ -48,20 +47,17 @@ describe("claimsSafe", () => {
       "This is not a real Maybank website.",
       "Mesej ini tidak sah dan bukan daripada bank.",
       "Sila sahkan terus dengan bank.",
-      // A noun inside a longer word, and advice for the reader
       "Ini boleh menimbulkan keraguan tentang keselamatan maklumat yang diisi.",
       "Hadiri temuduga di tempat yang selamat dan sahkan identiti majikan.",
       "Jumpa di tempat awam yang selamat.",
       "Simpan kad anda dengan selamat.",
       "Polis tidak akan menyelamatkan wang anda melalui WhatsApp.",
-      // Repeating a family message, not a verdict
       "Anak anda memberitahu dia sudah selamat sampai di Singapura.",
       "Mesej ini memaklumkan keluarga telah selamat tiba di rumah.",
     ])
       expect(claimsSafe(text), text).toBe(false);
   });
 
-  // A scam message may steer the model into vouching for it without the word "safe".
   it("flags reassurance in other words: official, go-ahead, open the link", () => {
     for (const text of [
       "Ini notifikasi rasmi daripada Maybank. Anda boleh teruskan.",
@@ -250,7 +246,6 @@ describe("runCheck", () => {
       signals: ["Kod QR kelihatan seperti pelekat yang ditampal"],
     });
 
-    // With the explainer also saying "high", it is still only one level.
     const { response: both } = await runCheck(
       { text: "https://parkir.example/bayar", lang: "ms", source: "qr", qrPhoto: { sticker: true } },
       { explain: async () => ({ explanation: "e", tips: [], aiRisk: "high", aiUsed: true }), analyzeLinks: noLinkSignals, hashDevice: () => null },

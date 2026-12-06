@@ -8,7 +8,6 @@ import { cacheGet, cacheSet } from "../redis";
 // a failed lookup never fails the check (NFR-04).
 const TIMEOUT_MS = 3_000;
 
-// Google Safe Browsing v4 Lookup API: returns the subset of URLs it lists as threats.
 export async function safeBrowsingMatches(urls: string[]): Promise<Set<string> | null> {
   if (urls.length === 0) return new Set();
   let key: string;
@@ -40,8 +39,6 @@ export async function safeBrowsingMatches(urls: string[]): Promise<Set<string> |
   }
 }
 
-// VirusTotal URL report LOOKUP only (we never submit URLs: submissions are shared publicly).
-// A flag is cached 6 h but "nothing found" only 15 min, so a brand-new scam link can't look clean for hours.
 const VT_FLAGGED_SECONDS = 6 * 60 * 60;
 const CLEAN_CACHE_SECONDS = 15 * 60;
 
@@ -75,7 +72,6 @@ export async function virusTotalMalicious(url: string): Promise<number | null> {
   }
 }
 
-// RDAP domain age via the IANA bootstrap. `.my` isn't in the bootstrap, so it returns null there.
 let bootstrap: { services: [string[], string[]][]; fetchedAt: number } | null = null;
 
 async function rdapBaseFor(tld: string): Promise<string | null> {
@@ -103,7 +99,6 @@ export async function domainAgeDays(domain: string): Promise<number | null> {
         if (registered) return Math.floor((Date.now() - new Date(registered).getTime()) / 86_400_000);
       }
     }
-    // `.my` has no RDAP; MYNIC's classic whois (port 43) answers plain text. Only the creation date is read.
     const tld = domain.split(".").pop() ?? "";
     if (["my", "com.my", "net.my", "org.my", "gov.my", "edu.my", "name.my"].includes(tld)) {
       const created = await whoisCreatedDate(domain, "whois.mynic.my");
@@ -115,8 +110,6 @@ export async function domainAgeDays(domain: string): Promise<number | null> {
   }
 }
 
-// One whois-protocol query: "domain\r\n" to port 43, read until the server closes. Returns the
-// Creation Date only, or null on any failure — a failed lookup never fails the check.
 function whoisCreatedDate(domain: string, server: string): Promise<Date | null> {
   return new Promise((resolve) => {
     const socket = net.connect({ host: server, port: 43 });

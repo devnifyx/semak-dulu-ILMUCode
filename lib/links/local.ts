@@ -1,5 +1,3 @@
-// Link signals that need no network (ARCHITECTURE.md §5, link signals). The brand list comes from
-// the official_sites table (lib/links/official-sites.ts) and is passed in, so this stays pure.
 
 export type Brand = { name: string; keywords: string[]; domains: string[] };
 
@@ -18,15 +16,11 @@ export function registrableDomain(hostname: string): string {
   return SECOND_LEVEL.has(lastTwo) && labels.length >= 3 ? labels.slice(-3).join(".") : lastTwo;
 }
 
-// Long keywords match anywhere ("maybank2u-sahkan"); short ones (≤ 5 letters, e.g. "bsn", "polis")
-// must be a whole token, so "positive.com" or "metropolis.com" don't count as Pos or PDRM.
 function mentions(text: string, keyword: string): boolean {
   if (keyword.length > 5) return text.includes(keyword);
   return text.split(/[^a-z]+/).includes(keyword);
 }
 
-// Scammers swap letters for look-alikes ("rnaybank", "m4ybank"): undo the common swaps so brand
-// keywords still match. "1" can be l or i, so try both. Short keywords still need a whole word.
 function spellings(text: string): string[] {
   const swapped = text
     .replace(/0/g, "o")
@@ -37,18 +31,15 @@ function spellings(text: string): string[] {
     .replace(/rn/g, "m")
     .replace(/vv/g, "w");
   const variants = [text, swapped.replace(/1/g, "l"), swapped.replace(/1/g, "i")];
-  // "pos-laju", "may-bank": hyphens dropped too (long keywords match anywhere in the result).
   return [...new Set([...variants, ...variants.map((v) => v.replace(/-/g, ""))])];
 }
 
-// A brand's own domain (or a subdomain of it), or any *.gov.my site.
 export function isOfficialHost(hostname: string, brands: readonly Brand[]): boolean {
   const host = hostname.toLowerCase().replace(/^www\./, "");
   if (registrableDomain(host).endsWith(".gov.my")) return true;
   return brands.some((brand) => brand.domains.some((d) => host === d || host.endsWith(`.${d}`)));
 }
 
-// Checks the whole host, so a brand hidden in a subdomain ("maybank2u.com.my.evil.xyz") is caught.
 export function lookalikeBrand(hostname: string, brands: readonly Brand[]): Brand | null {
   const host = hostname.toLowerCase().replace(/^www\./, "");
   if (isOfficialHost(host, brands)) return null;
@@ -59,8 +50,6 @@ export function lookalikeBrand(hostname: string, brands: readonly Brand[]): Bran
   return null;
 }
 
-// The message names a bank/agency but no link in it is on that brand's official domains. Unlike
-// brand_lookalike (the link's own address), this catches a link with no brand word in it.
 export function brandMismatches(text: string, urls: URL[], brands: readonly Brand[]): Brand[] {
   const hostnames = [...new Set(urls.map((u) => u.hostname.toLowerCase()))];
   const flagged: Brand[] = [];
@@ -74,8 +63,6 @@ export function brandMismatches(text: string, urls: URL[], brands: readonly Bran
   return flagged;
 }
 
-// Free website builders and hosting: anyone can make a page there in minutes, and banks or
-// agencies never use them. Only pages on them count (a subdomain, or a path on sites.google.com).
 const FREE_HOSTS = [
   "weebly.com", "weeblysite.com", "wixsite.com", "wix.com", "blogspot.com", "webflow.io", "square.site",
   "mystrikingly.com", "carrd.co", "yolasite.com", "godaddysites.com", "my.canva.site", "framer.website",
@@ -89,8 +76,6 @@ function onFreeHost(host: string): boolean {
   return FREE_HOSTS.some((h) => host.endsWith(`.${h}`));
 }
 
-// Words that ask you to log in, verify or claim something. Matched as whole words in the address
-// (host and path), and only on sites that aren't official.
 const LOGIN_WORDS = new Set([
   "login", "log-in", "signin", "sign-in", "logon", "auth", "verify", "verification", "validate", "secure",
   "update", "confirm", "account", "unlock", "suspend", "suspended", "password", "reset", "otp", "tac",
@@ -107,7 +92,6 @@ function asksToLogIn(url: URL, host: string): boolean {
   return words.some((w) => LOGIN_WORDS.has(w));
 }
 
-// A long or hyphen-heavy address built to look official: "secure-login-maybank-update.verify.com".
 function looksBusy(host: string): boolean {
   const site = registrableDomain(host);
   const subdomainLevels = host === site ? 0 : host.slice(0, -site.length - 1).split(".").length;
@@ -115,8 +99,6 @@ function looksBusy(host: string): boolean {
   return hyphens >= 3 || subdomainLevels >= 3 || host.length > 40;
 }
 
-// An unusual port, encoded letters (%61 for "a") that hide words, or another web address tucked
-// inside this one (a redirect).
 function hidesSomething(url: URL): boolean {
   if (url.port) return true; // URL drops the default 80/443, so any port left is unusual
   const rest = url.pathname + url.search;
@@ -135,7 +117,6 @@ function decodeSafely(text: string): string {
 export function localSignals(url: URL, brands: readonly Brand[]): string[] {
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   const flags: string[] = [];
-  // "https://maybank2u.com.my@evil.example": everything before @ is ignored, the link goes to evil.example.
   if (url.username || url.password) flags.push("userinfo_trick");
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) flags.push("ip_or_punycode");
   else if (host.split(".").some((label) => label.startsWith("xn--"))) flags.push("ip_or_punycode");
@@ -146,8 +127,6 @@ export function localSignals(url: URL, brands: readonly Brand[]): string[] {
   if (freeHost) flags.push("free_host");
   if (!isOfficialHost(host, brands)) {
     if (asksToLogIn(url, host)) flags.push("login_words");
-    // On a free host the long part is just the site name someone picked ("pibg-smk-seri-indah…"),
-    // so it isn't counted twice.
     if (!freeHost && looksBusy(host)) flags.push("busy_address");
     if (hidesSomething(url)) flags.push("hidden_tricks");
   }

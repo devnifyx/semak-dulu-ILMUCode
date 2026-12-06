@@ -12,9 +12,6 @@ import { toUrl } from "./unshorten";
 // opens next to the brand's real website, with both addresses. The verdict never changes here
 // (AGENTS.md rule 4).
 
-// The link to compare: the first with a warning sign of its own (a shortener alone doesn't count),
-// never for "tiada tanda". One link per check keeps the Firecrawl credit predictable. site: the
-// matched official domain, or "".
 export function pickCompareLink(response: Pick<CheckResponse, "verdict" | "links">): { url: string; site: string } | null {
   if (response.verdict === "tiada_tanda") return null;
   for (const link of response.links) {
@@ -50,7 +47,6 @@ export type CompareDeps = {
 
 export async function compareLink(url: string, site: string, deps: CompareDeps): Promise<CompareResult> {
   const host = new URL(url).hostname.replace(/^www\./, "");
-  // Started at once, beside the slow page screenshot.
   const officialFromCheck = site ? deps.officialShot(site) : null;
   const [shot, brandList] = await Promise.all([deps.screenshot(url), deps.brands()]);
   const brands = brandList ?? [];
@@ -58,7 +54,6 @@ export async function compareLink(url: string, site: string, deps: CompareDeps):
   if (!shot.ok) {
     return { page: { host, image: null, gone: shot.reason === "gone", official: false }, official: null, ilmuBrand: null, asksDetails: false, aiUsed: false };
   }
-  // A link that ends up on a real brand site (a shortener to maybank2u.com.my) isn't compared.
   const finalHost = toUrl(shot.finalUrl)?.hostname ?? host;
   if (isOfficialHost(finalHost, brands)) {
     return { page: { host, image: shot.dataUrl, gone: false, official: true }, official: null, ilmuBrand: null, asksDetails: false, aiUsed: false };
@@ -68,7 +63,6 @@ export async function compareLink(url: string, site: string, deps: CompareDeps):
   const photo = names.length && (await deps.visionAllowed()) ? await deps.readPage(shot.dataUrl, names) : null;
   const ilmuBrand = photo?.brand ?? null;
 
-  // The check's own match wins; otherwise the brand ilmu-vision recognised on the page.
   const brand = site
     ? (brands.find((b) => b.domains.includes(site)) ?? { name: site, keywords: [], domains: [site] })
     : (brands.find((b) => b.name === ilmuBrand) ?? null);
@@ -84,7 +78,6 @@ export async function compareLink(url: string, site: string, deps: CompareDeps):
   };
 }
 
-// Official home pages change rarely: one picture a day each, shared by every check.
 const OFFICIAL_TTL_SECONDS = 86_400;
 
 export async function cachedOfficialShot(

@@ -93,7 +93,6 @@ describe("local link signals", () => {
     ["www.pbebank.com", null],
     ["metropolis.com", null],
     ["positive.com", null],
-    // Look-alike spellings and hyphens
     ["rnaybank2u.com", "Maybank"],
     ["m4ybank-verify.com", "Maybank"],
     ["cimbc1icks.com.my.login.xyz", "CIMB"],
@@ -157,15 +156,11 @@ describe("local link signals", () => {
   });
 
   it.each([
-    // Message names the brand, link goes elsewhere → mismatch. Official link → none.
     ["Maybank: sahkan akaun anda di https://hadiah-anda.site/login", ["https://hadiah-anda.site/login"], ["Maybank"]],
     ["Maybank: sahkan akaun anda di https://www.maybank2u.com.my/login", ["https://www.maybank2u.com.my/login"], []],
-    // Any one of several links off-brand is enough; every link official passes.
     ["LHDN: tuntut di https://refunda.my atau https://lain.site", ["https://refunda.my", "https://lain.site"], ["LHDN"]],
     ["LHDN: borang di https://mytax.hasil.gov.my", ["https://mytax.hasil.gov.my"], []],
-    // Brand not mentioned in the message → no claim, no mismatch.
     ["Tahniah menang! Klik https://hadiah-anda.site", ["https://hadiah-anda.site"], []],
-    // Off-brand message but no links at all → nothing to mismatch.
     ["Maybank: hubungi kami di cawangan terdekat.", [], []],
   ])("brand mismatch: %s", (text, urls, expected) =>
     expect(brandMismatches(text, urls.map((u) => new URL(u)), BRANDS).map((b) => b.name)).toEqual(expected),
@@ -182,7 +177,6 @@ describe("local link signals", () => {
     );
     expect(localSignals(new URL("http://203.0.114.5/login"), BRANDS)).toContain("ip_or_punycode");
     expect(localSignals(new URL("http://xn--mybnk-qta.com/"), BRANDS)).toContain("ip_or_punycode");
-    // A Cyrillic look-alike ("аpple.com"): new URL() normalises it to punycode, so the xn-- check sees it.
     expect(localSignals(new URL("http://аpple.com/"), BRANDS)).toContain("ip_or_punycode");
     expect(localSignals(new URL("https://www.pos.com.my/track"), BRANDS)).toEqual([]);
   });
@@ -237,13 +231,10 @@ describe("analyzeLinks", () => {
     const [link] = await analyzeLinks(["https://hadiah-anda.site/login"], quietDeps, "Maybank: sahkan akaun anda segera.");
     expect(link.flags).toContain("brand_mismatch");
     expect(link.official).toEqual({ name: "Maybank", site: "maybank2u.com.my" });
-    // Same link without the brand claim: no mismatch.
     const [plain] = await analyzeLinks(["https://hadiah-anda.site/login"], quietDeps, "Tahniah! Klik untuk hadiah.");
     expect(plain.flags).not.toContain("brand_mismatch");
-    // An official link with the brand claim stays clean.
     const [official] = await analyzeLinks(["https://www.maybank2u.com.my/login"], quietDeps, "Maybank: sahkan akaun anda.");
     expect(official.flags).not.toContain("brand_mismatch");
-    // Without message text (e.g. a QR content check with no text) the check is skipped.
     const [noText] = await analyzeLinks(["https://hadiah-anda.site/login"], quietDeps);
     expect(noText.flags).not.toContain("brand_mismatch");
   });
@@ -251,7 +242,6 @@ describe("analyzeLinks", () => {
   it("treats failed lookups as no signal", async () => {
     const failing: LinkDeps = { unshorten: async () => undefined, safeBrowsing: async () => null, urlhaus: async () => null, virusTotal: async () => null, domainAge: async () => null, officialSites: async () => null, knownBad: async () => new Map(), rememberBad: async () => {} };
     expect((await analyzeLinks(["https://example.com/"], failing))[0].flags).toEqual([]);
-    // No brand list: a fake bank link still gets its other flags, just not the lookalike one.
     const [fake] = await analyzeLinks(["https://maybank2u-sahkan.xyz/"], failing);
     expect(fake.flags).toEqual(["risky_tld", "login_words"]);
     expect(fake.official).toBeUndefined();
@@ -399,8 +389,6 @@ describe("VirusTotal lookup", () => {
 
 describe(".my domain age via whois.mynic.my", () => {
   beforeEach(() => {
-    // No RDAP bootstrap and no Upstash (reputation.ts imports redis via the real module here),
-    // so RDAP returns null and the whois fallback runs.
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(new Response(JSON.stringify({ services: [] }), { status: 200 })),

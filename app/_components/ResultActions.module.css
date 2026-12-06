@@ -49,8 +49,6 @@
   font-weight: 700;
 }
 
-/* The share button and its note join the result's two-button grid directly, so the note
-   ("Hanya keputusan dikongsi, bukan mesej anda.") runs as one centred line under both buttons. */
 .shareStack {
   display: contents;
 }
@@ -66,7 +64,6 @@
   flex: none;
 }
 
-/* Computers: the note sits to the right of the two buttons, on the same row. */
 @media (min-width: 1024px) {
   .shareNote {
     grid-column: auto;

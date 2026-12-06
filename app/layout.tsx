@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Lexend, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 
-// Self-hosted at build time by next/font: users' phones never contact Google.
 const lexend = Lexend({
   subsets: ["latin"],
   weight: ["500", "600", "700"],
@@ -18,7 +17,6 @@ const sourceSans = Source_Sans_3({
 export const metadata: Metadata = {
   title: "SemakDulu",
   description: "Semak mesej WhatsApp yang mencurigakan sebelum percaya.",
-  // iPhone "Add to Home Screen": open full-screen with the app's name under the icon.
   appleWebApp: { capable: true, title: "SemakDulu", statusBarStyle: "default" },
 };
 

@@ -4,11 +4,6 @@ import { compareLink, realCompareDeps } from "@/lib/links/compare";
 import { checkRateLimit, consumeIlmuBudget, consumeScreenshotBudget } from "@/lib/ratelimit";
 import { verifyCompare } from "@/lib/signedToken";
 
-// POST /api/compare (docs/API.md): "Bandingkan laman". Pictures of a suspicious link's page and the
-// brand's real website (Firecrawl), plus the brand ilmu-vision sees. Only the link and site a check
-// signed are accepted, so this isn't a free screenshot service. Nothing is stored or logged.
-
-// Two screenshots (~6 s each, one usually cached) and a vision call: well past the default.
 export const maxDuration = 60;
 
 const MAX_BODY_BYTES = 5_000;
@@ -43,7 +38,6 @@ export async function POST(request: Request) {
 
   if (!(await consumeScreenshotBudget())) return apiError(503, "compare_unavailable", "Comparison not available.");
 
-  // Vision needs this IP's daily share first, then the global budget (as in /api/check).
   const visionAllowed = async () => (await checkRateLimit(ip, "vision")) === null && (await consumeIlmuBudget("vision"));
   try {
     const result = await compareLink(url, site, realCompareDeps(visionAllowed, consumeScreenshotBudget));

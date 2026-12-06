@@ -13,8 +13,6 @@ const MAX_TEXT = 2_000;
 export function classifyQr(raw: string | null | undefined): QrContent {
   const text = (raw ?? "").trim().slice(0, MAX_TEXT);
   if (!text) return { kind: "empty" };
-  // EMV merchant-presented QR (the format behind DuitNow and most shop payment QRs) starts with
-  // the payload format indicator "000201".
   if (text.startsWith("000201")) return { kind: "payment" };
   if (/^WIFI:/i.test(text)) return { kind: "wifi" };
   if (/^(https?:\/\/|www\.)\S+$/i.test(text)) return { kind: "link", text };

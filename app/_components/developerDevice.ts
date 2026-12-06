@@ -1,9 +1,5 @@
-// "Developer device": opening /?pembangun=1 on the developer's own phones and laptops stops their
-// checks being logged, so /statistik counts only real use. /?pembangun=0 turns it off. Kept in this
-// browser only (localStorage).
 const KEY = "semakdulu.developer";
 const EVENT = "semakdulu-developer";
-// What ?pembangun just did on this page load (for a one-line confirmation); null if nothing.
 let lastChange: boolean | null = null;
 
 export function developerChange(): boolean | null {
@@ -23,8 +19,6 @@ export function subscribeDeveloperDevice(onChange: () => void) {
   return () => window.removeEventListener(EVENT, onChange);
 }
 
-// Reads ?pembangun=1 / ?pembangun=0, saves the choice and removes it from the address bar.
-// Returns the new setting, or null when the address has no such parameter.
 export function applyDeveloperParam(): boolean | null {
   const url = new URL(window.location.href);
   const value = url.searchParams.get("pembangun");
@@ -33,7 +27,6 @@ export function applyDeveloperParam(): boolean | null {
     if (value === "1") localStorage.setItem(KEY, "1");
     else localStorage.removeItem(KEY);
   } catch {
-    // Private browsing: the mark can't be kept.
     return null;
   }
   url.searchParams.delete("pembangun");

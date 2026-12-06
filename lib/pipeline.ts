@@ -10,9 +10,7 @@ import { QR_STICKER } from "./qr";
 import { escalate, scoreHits } from "./score";
 import type { CheckResponse, Lang, Source, Verdict } from "./types";
 
-// ARCHITECTURE.md §4, steps 4–10 for text input.
 const MAX_PHONES = 3;
-// qrPhoto: what ilmu-vision saw in the photo of a scanned QR code (lib/llm/qrPhoto.ts), if anything.
 export type CheckInput = { text: string; lang: Lang; source: Source; deviceId?: string; qrPhoto?: { sticker: boolean } };
 
 export type PipelineDeps = {
@@ -31,11 +29,7 @@ export async function runCheck(
   const started = now();
 
   const found = extract(input.text);
-  // The text goes along for the claimed-brand check (brand_mismatch): "Maybank: sahkan di …"
-  // with a link to a non-Maybank site.
   const links = await deps.analyzeLinks(found.urls, input.text);
-  // A stuck-on QR sticker is an AI finding: weight 0 (it doesn't move the rules' score) but it is
-  // shown as a reason and raises the verdict one level, like the explainer's ai_risk "high".
   const sticker = input.qrPhoto?.sticker === true;
   const hits = [...evaluateRules(input.text, found), ...linkHits(links), ...(sticker ? [{ id: QR_STICKER, weight: 0, hard: false }] : [])];
   const { score, verdict: ruleVerdict } = scoreHits(hits);

@@ -2,8 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Brand } from "@/lib/links/local";
 
-// The brand rows seeded by migration 0002, so offline tests and the eval use the same list the
-// database starts with instead of a second copy.
 const ROW = /^\s*\('((?:[^']|'')+)',\s*'\{([^}]*)\}',\s*'\{([^}]*)\}'\)[,;]\s*$/;
 
 export function seedBrands(): Brand[] {

@@ -15,8 +15,6 @@
   gap: 12px;
 }
 
-
-
 .langToggle {
   display: flex;
   border: 1.5px solid var(--color-card-border);
@@ -56,8 +54,6 @@
   animation: screenIn 260ms ease-out both;
 }
 
-/* Each screen fades in and rises a little when it opens, so moving between screens is visible
-   (the reduced-motion rule in globals.css turns it off). */
 @keyframes screenIn {
   from {
     opacity: 0;
@@ -68,7 +64,6 @@
     transform: none;
   }
 }
-
 
 .intro {
   display: flex;
@@ -105,7 +100,6 @@
   max-width: 300px;
 }
 
-/* Three small promises under the picture, like app-store badges. */
 .features {
   margin: 0;
   padding: 0;
@@ -425,7 +419,6 @@
   color: var(--color-muted);
 }
 
-/* The first step for most checks, so it stands out from the screenshot option (2px border kept). */
 .paste {
   min-height: var(--button-height);
   border: 2px solid var(--color-primary);
@@ -451,7 +444,6 @@
   box-shadow: var(--shadow-card);
 }
 
-/* Longer labels ("Semak mesej", "Salin & buka laman polis") use the body font so they fit on one line. */
 .primaryText {
   padding: 10px 16px;
   font-family: var(--font-body);
@@ -729,17 +721,11 @@
   color: var(--color-ink);
 }
 
-/* --- Tablets and computers ---------------------------------------------------------------
-   The same screens on wider displays (judges and family may open the link on a laptop).
-   Phones keep the single column above. */
-
-/* The form's column wrappers only matter on computers; on phones their children sit in one column. */
 .formMain,
 .formMore {
   display: contents;
 }
 
-/* The number and checking screens stay a comfortable reading width on any display. */
 .narrow {
   width: 100%;
   max-width: 600px;
@@ -765,11 +751,7 @@
   }
 }
 
-/* Computers: two columns. Welcome: words and buttons left, drawing right.
-   Form: the "how to" left (stays in view), the message box and buttons right. */
 @media (min-width: 1024px) {
-  /* Near the screen edges (the developer asked for full width), capped on very wide monitors so
-     lines of text stay readable. */
   .page {
     --page-max: 1680px;
     padding-left: 48px;

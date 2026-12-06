@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Route-level request rules for POST /api/check and POST /api/feedback (docs/API.md).
-// The limiter, ILMU, link services and Supabase are all mocked.
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
   consumeIlmuBudget: vi.fn(),
@@ -191,7 +189,6 @@ describe("POST /api/check", () => {
     expect((await errorOf(screenshot)).code).toBe("vision_unavailable");
     expect(mocks.checkRateLimit).toHaveBeenCalledWith("203.0.113.1", "vision");
 
-    // A QR check still runs on the code's own content; only the photo is skipped.
     const qr = await check(post("/api/check", { text: "https://parkir.example/bayar", source: "qr", lang: "ms", image: PNG }));
     expect(qr.status).toBe(200);
     expect(mocks.readScreenshot).not.toHaveBeenCalled();

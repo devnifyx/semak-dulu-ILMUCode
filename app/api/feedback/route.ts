@@ -3,8 +3,6 @@ import { saveFeedback } from "@/lib/db";
 import { apiError, clientIp, foreignOrigin } from "@/lib/http";
 import { checkRateLimit } from "@/lib/ratelimit";
 
-// POST /api/feedback (docs/API.md): 👍/👎 and "was it really a scam?" for one check.
-
 const Body = z
   .strictObject({
     checkId: z.uuid(),

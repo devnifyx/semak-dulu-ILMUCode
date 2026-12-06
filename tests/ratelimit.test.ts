@@ -45,8 +45,6 @@ describe("ratelimit", () => {
   });
 
   it("fails open when Upstash isn't configured or fails", async () => {
-    // redisPipeline swallows config errors, HTTP errors and timeouts and returns null;
-    // the module must fall back to per-instance memory and still allow the request.
     mockedPipeline.mockResolvedValue(null);
     expect(await checkRateLimit("1.2.3.4")).toBeNull();
     expect(await consumeIlmuBudget("text")).toBe(true);
@@ -59,7 +57,6 @@ describe("ratelimit with Upstash", () => {
   });
 
   it("uses the count Redis returns, so limits hold across instances", async () => {
-    // INCR, EXPIRE NX, TTL — the count comes back from Redis, not from local memory.
     mockedPipeline.mockResolvedValue([String(CHECK_LIMITS[0].limit + 1), 1, 60]);
     expect(await checkRateLimit("1.2.3.4")).toBe(60);
   });

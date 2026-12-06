@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyQr } from "@/lib/qr";
 
-// What a scanned QR code holds decides how it is checked ("Imbas kod QR").
 describe("classifyQr", () => {
   it("treats web addresses as links to check", () => {
     expect(classifyQr("https://bit.ly/3xPosMY")).toEqual({ kind: "link", text: "https://bit.ly/3xPosMY" });

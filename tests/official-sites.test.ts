@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Loading the brand list from the official_sites table (Supabase is mocked).
 const mocks = vi.hoisted(() => ({ fetchOfficialSiteRows: vi.fn() }));
 vi.mock("@/lib/db", () => ({ fetchOfficialSiteRows: mocks.fetchOfficialSiteRows }));
 

@@ -21,7 +21,6 @@ import { DailyChart } from "./DailyChart";
 import { DeviceId } from "./DeviceId";
 import styles from "./statistik.module.css";
 
-// Public, judge-facing usage page (FR-08). Aggregates only: never individual checks, domains or devices.
 export const metadata: Metadata = {
   title: "Statistik penggunaan · SemakDulu",
   description: "Berapa ramai pengguna sebenar menyemak mesej dengan SemakDulu.",

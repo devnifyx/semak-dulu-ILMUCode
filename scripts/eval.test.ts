@@ -6,8 +6,6 @@ import { runCheck } from "@/lib/pipeline";
 import type { Verdict } from "@/lib/types";
 import { seedBrands } from "../tests/helpers/official-sites-seed";
 
-// Accuracy evaluation (FR-16, PLAN §2). Reads the real set (fixtures/test-set.jsonl, redacted
-// messages from Phase 0) when present, plus the synthetic starter set.
 type Item = { id: string; label: "scam" | "legit"; category: string; source: string; text: string };
 
 const LIVE = process.env.EVAL_LIVE === "1";

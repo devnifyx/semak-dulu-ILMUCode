@@ -40,19 +40,15 @@ const LANG_KEY = "semakdulu.lang";
 const LANG_EVENT = "semakdulu-lang";
 
 type Strings = (typeof UI)[Lang];
-// welcome: the first screen; idle: the message form; number: "check a number" on its own screen
-// (from: where its back button returns to).
 type Phase =
   | { kind: "welcome" }
   | { kind: "idle" }
   | { kind: "number"; from: "welcome" | "idle" }
   | { kind: "checking"; image: boolean; qr?: boolean }
-  // text: the checked message, kept only in this tab so a BM/EN switch can check it again.
   | { kind: "result"; result: CheckResponse; lang: Lang; text: string; qr?: boolean };
 type FieldProblem = "errEmpty" | "errTooLong";
 type ResultPhase = Extract<Phase, { kind: "result" }>;
 
-// Which address (screens.ts) a phase lives at. "Checking" stays on the form's address.
 function screenOfPhase(phase: Phase): Screen {
   if (phase.kind === "welcome") return "welcome";
   if (phase.kind === "number") return "number";
@@ -60,13 +56,11 @@ function screenOfPhase(phase: Phase): Screen {
   return "form";
 }
 
-// Our own history entries carry { semakdulu: true }, so an in-app "Kembali" can simply go back.
 type HistoryState = { semakdulu: true; from?: "welcome" | "idle" } | null;
 function historyState(): HistoryState {
   const state: unknown = window.history.state;
   return state && typeof state === "object" && "semakdulu" in state ? (state as HistoryState) : null;
 }
-// A notice above the message box: optional bold title + body (plain-text entries only).
 type TextKey = { [K in keyof Strings]: Strings[K] extends string ? K : never }[keyof Strings];
 type Notice = { title?: TextKey; body: TextKey };
 
@@ -85,7 +79,6 @@ const NOTICES = {
   shared: { title: "sharedTitle", body: "sharedBody" },
 } satisfies Record<string, Notice>;
 
-// Language choice is kept on this phone (FR-13); useSyncExternalStore avoids a hydration mismatch.
 function readLang(): Lang {
   try {
     return localStorage.getItem(LANG_KEY) === "en" ? "en" : "ms";
@@ -101,12 +94,10 @@ function saveLang(lang: Lang) {
   try {
     localStorage.setItem(LANG_KEY, lang);
   } catch {
-    // Private browsing: the choice simply isn't remembered.
   }
   window.dispatchEvent(new Event(LANG_EVENT));
 }
 
-// A random ID kept on this phone, used only to count unique devices (stored hashed on the server).
 function deviceId(): string | undefined {
   try {
     let id = localStorage.getItem(DEVICE_ID_KEY);
@@ -120,17 +111,14 @@ function deviceId(): string | undefined {
   }
 }
 
-// start: the screen for the opened address (app/page.tsx reads ?skrin=), so a refresh stays put.
 export function Checker({ start = "welcome" }: { start?: StartScreen }) {
   const lang = useSyncExternalStore(subscribeLang, readLang, () => "ms" as Lang);
   const developer = useSyncExternalStore(subscribeDeveloperDevice, isDeveloperDevice, () => false);
-  // Set when this page was opened with ?pembangun=1 / ?pembangun=0 (shown once on the welcome screen).
   const developerChanged = useSyncExternalStore(subscribeDeveloperDevice, developerChange, () => null);
   const [text, setText] = useState("");
   const [phase, setPhase] = useState<Phase>(() =>
     start === "form" ? { kind: "idle" } : start === "number" ? { kind: "number", from: "welcome" } : { kind: "welcome" },
   );
-  // The last result, so the browser's Forward button can show it again after going Back.
   const lastResult = useRef<ResultPhase | null>(null);
   const [progressStep, setProgressStep] = useState(0);
   const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(null);
@@ -145,7 +133,6 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
   // POST to /share, so a shared picture must never start a check (and spend vision budget) by itself.
   const [sharedImage, setSharedImage] = useState<File | null>(null);
   const sharedImageRef = useRef<HTMLButtonElement>(null);
-  // "Ada nombor sahaja?": check a phone or account number without a message.
   const [numberInput, setNumberInput] = useState("");
   const [numberError, setNumberError] = useState(false);
   const [numberDone, setNumberDone] = useState<{ kind: NumberKind; copied: boolean } | null>(null);
@@ -164,7 +151,6 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  // After a paste, move focus to SEMAK: on a phone this closes the keyboard so the button shows.
   function focusCheckButton() {
     setTimeout(() => {
       checkRef.current?.focus();
@@ -172,9 +158,7 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     }, 0);
   }
 
-  // Android "Share → SemakDulu" lands on /?shared=1 (see public/sw.js).
   const onShared = useEffectEvent((shared: Shared) => {
-    // A shared message or picture skips the welcome screen and lands in the form, ready for SEMAK.
     setPhase({ kind: "idle" });
     if (shared.kind === "image") {
       setSharedImage(shared.file);
@@ -192,16 +176,13 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
 
   useEffect(() => {
     registerServiceWorker();
-    // ?pembangun=1 / ?pembangun=0: mark or unmark this device as the developer's (developerDevice.ts).
     applyDeveloperParam();
-    // Opened at a result's address (a refresh): the form is shown, so fix the address to match.
     if (screenOfLocation() === "result") window.history.replaceState(null, "", screenUrl("form"));
     if (new URLSearchParams(window.location.search).get("shared") !== "1") return;
     window.history.replaceState(null, "", screenUrl("form"));
     void takeShared().then((shared) => shared && onShared(shared));
   }, []);
 
-  // Browser Back / Forward: show the screen for the new address.
   const onHistoryMove = useEffectEvent(() => {
     const screen = screenOfLocation();
     if (screen === screenOfPhase(phase)) return; // e.g. a "#tanda" jump within the result
@@ -226,7 +207,6 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     return () => window.removeEventListener("popstate", listener);
   }, []);
 
-  // A new screen gets its own history entry (replace: e.g. a language recheck of the same result).
   function showScreen(screen: Screen, mode: "push" | "replace" = "push", from?: "welcome" | "idle") {
     const url = screenUrl(screen);
     const state: HistoryState = { semakdulu: true, ...(from ? { from } : {}) };
@@ -249,14 +229,11 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
       }
       setNotice(NOTICES.pasteEmpty);
     } catch {
-      // Permission refused or no clipboard API (common on iPhone): show how to paste by hand.
       setNotice(NOTICES.pasteRefused);
     }
     textareaRef.current?.focus();
   }
 
-  // recheckOf: a BM/EN switch checks the same message again in the new language and keeps the first
-  // check's ID, so feedback still attaches to the check that was logged.
   async function submit(
     body: Record<string, unknown>,
     image: boolean,
@@ -281,8 +258,6 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
       if (res.ok) {
         const fresh = (await res.json()) as CheckResponse;
         const result = recheckOf ? { ...fresh, id: recheckOf.id } : fresh;
-        // A QR check may return the words ilmu-vision read around the code (extractedText), so the
-        // result marks those too.
         const checked =
           typeof body.text === "string" && !(qr && result.extractedText) ? body.text : (result.extractedText ?? "");
         const shown: ResultPhase = { kind: "result", result, lang: checkLang, text: checked, qr };
@@ -290,13 +265,11 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
         setPhase(shown);
         showScreen("result", recheckOf ? "replace" : "push");
         window.scrollTo(0, 0);
-        // The language was switched while this check ran: check again in the new one.
         const now = readLang();
         if (now !== checkLang && checked) recheck({ result, text: checked, qr }, now);
         return;
       }
       setPhase({ kind: "idle" });
-      // A failed recheck leaves the message in the box, so SEMAK tries again in one tap.
       if (recheckOf) setText(recheckOf.text);
       if (res.status === 429) setNotice(NOTICES.rateLimited);
       else if (image && res.status === 415) setNotice(NOTICES.imgNotImage);
@@ -314,10 +287,8 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     }
   }
 
-  // Switching BM/EN on the result screen rechecks the same message in the new language (FR-13).
   function recheck(shown: { result: CheckResponse; text: string; qr?: boolean }, newLang: Lang) {
     textSource.current = "paste";
-    // The QR photo isn't sent again, so a stuck-on sticker it showed is carried over (raises only).
     const sticker = shown.qr && shown.result.reasons.some((r) => r.ruleId === QR_STICKER);
     void submit(
       { text: shown.text, source: shown.qr ? "qr" : "paste", recheck: true, ...(sticker ? { qrSticker: true } : {}) },
@@ -355,13 +326,11 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     void submit({ text: trimmed, source: textSource.current }, false);
   }
 
-  // A notice raised from a button lower down: bring it into view, or a phone user wouldn't see it.
   function showNotice(next: Notice) {
     setNotice(next);
     setTimeout(() => document.getElementById("notis")?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
   }
 
-  // jsQR is large, so it downloads only once a picture is picked. If that fails, carry on as if no QR was found.
   async function readQr(file: File): Promise<string | null> {
     try {
       const { readQrFromImage } = await import("./scanQr");
@@ -371,8 +340,6 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     }
   }
 
-  // Picking a screenshot starts the check at once; a QR code inside it is read on the phone and
-  // its link checked too.
   async function checkScreenshot(file: File | undefined) {
     if (fileRef.current) fileRef.current.value = ""; // allow choosing the same file again
     if (!file) return;
@@ -388,9 +355,6 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     }
   }
 
-  // "Imbas kod QR": read the code on the phone, then check what it holds. Links and text get the normal
-  // check (with the photo, so ilmu-vision can read around the code and spot a sticker); payment and
-  // Wi-Fi codes get advice only.
   async function checkQr(file: File | undefined) {
     if (qrRef.current) qrRef.current.value = "";
     if (!file) return;
@@ -404,12 +368,10 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     try {
       image = await toUploadDataUrl(file); // resized like a screenshot (≤ 1600 px, ≤ 2 MB)
     } catch {
-      // Can't prepare the photo: the QR's content is still checked on its own.
     }
     void submit({ text: content.text, source: "qr", ...(image ? { image } : {}) }, false);
   }
 
-  // Shown live under the box, so the user sees which kind it is before tapping.
   const detectedNumber = readNumber(numberInput);
 
   function openNumberCheck(from: "welcome" | "idle") {
@@ -428,7 +390,6 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     window.scrollTo(0, 0);
   }
 
-  // "Kembali": the browser's Back when the previous entry is ours, else go to `to` in place.
   function goBack(to: "welcome" | "idle") {
     if (historyState()) {
       window.history.back();
@@ -439,8 +400,6 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     window.scrollTo(0, 0);
   }
 
-  // Like the result screen's button: the police page has no API, so copy the number and open it.
-  // Nothing is sent to our server.
   async function checkNumber() {
     const found = readNumber(numberInput);
     if (!found) {
@@ -449,14 +408,11 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
       return;
     }
     setNumberError(false);
-    // If both copies fail, the number is still in the box to type.
     const copied = copySync(found.digits) || (await copyAsync(found.digits));
     setNumberDone({ kind: found.kind, copied });
     window.open(POLICE_CHECK_URL, "_blank", "noopener,noreferrer");
   }
 
-  // The logo: back to the welcome screen from anywhere. A check in progress is cancelled, and a
-  // finished result's message is cleared (as "Semak mesej lain" does); text being typed is kept.
   function goHome() {
     if (phase.kind === "checking") cancelCheck();
     if (phase.kind === "result") {
@@ -761,7 +717,6 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
                     if (fieldProblem) setFieldProblem(null);
                   }}
                   onPaste={() => {
-                    // Long-press → Paste (the usual iPhone route): clear help and show SEMAK.
                     textSource.current = "paste";
                     setNotice(null);
                     setFieldProblem(null);

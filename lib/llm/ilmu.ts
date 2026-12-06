@@ -1,9 +1,6 @@
 import "server-only";
 import { env } from "../env";
 
-// Minimal OpenAI-compatible chat call to ILMU (docs.ilmu.ai). Plain fetch keeps the rate-limit and
-// error headers visible; failures are returned, never thrown, so callers can fall back to templates.
-
 export type ContentPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 export type ChatMessage = { role: "system" | "user"; content: string | ContentPart[] };
 
@@ -72,7 +69,6 @@ export async function chat(options: {
   }
 }
 
-// Text-to-speech (POST /audio/speech, docs.ilmu.ai): returns MP3 bytes. Billed per input character.
 export async function speech(options: { text: string; lang: "ms" | "en"; timeoutMs: number }): Promise<SpeechResult> {
   let config: ReturnType<typeof env<"ilmu">>;
   try {

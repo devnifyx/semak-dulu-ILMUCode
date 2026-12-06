@@ -5,8 +5,6 @@
   animation: screenIn 260ms ease-out both;
 }
 
-/* Each screen fades in and rises a little when it opens, so moving between screens is visible
-   (the reduced-motion rule in globals.css turns it off). */
 @keyframes screenIn {
   from {
     opacity: 0;
@@ -17,7 +15,6 @@
     transform: none;
   }
 }
-
 
 .back {
   align-self: flex-start;
@@ -45,7 +42,6 @@
   gap: 12px;
 }
 
-/* Verdict banners: the fixed verdict colours, with a light top-to-bottom shade for depth. */
 .bannerBahaya {
   background: linear-gradient(170deg, #c93a2c 0%, var(--verdict-bahaya) 55%, #9e1d13 100%);
   color: var(--verdict-bahaya-on);
@@ -86,7 +82,6 @@
   letter-spacing: 0.02em;
 }
 
-/* "BERHATI-HATI" must not break at its hyphen; the long "no red flags" label gets a smaller size. */
 .bannerBerhati .verdict {
   white-space: nowrap;
   font-size: clamp(22px, 7vw, 30px);
@@ -146,7 +141,6 @@
   filter: brightness(0.9);
 }
 
-/* Always two buttons side by side (Dengar keputusan, Tanya keluarga); the share note spans both. */
 .quickActions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -154,7 +148,6 @@
   align-items: start;
 }
 
-/* Jumps from the summary land with a little space above the heading. */
 .section,
 .card {
   scroll-margin-top: 16px;
@@ -190,7 +183,6 @@
   font-size: 24px;
 }
 
-/* Card heading with an icon in a tinted circle; the tint follows the verdict (TONE in Result.tsx). */
 .cardHead {
   margin: 0;
   display: flex;
@@ -374,8 +366,6 @@
   word-break: break-all;
 }
 
-/* Plain text, not a link: the card says "don't open links", and typing the address or using the
-   bank's own app is the safer habit. */
 .official {
   margin: 0;
   display: flex;
@@ -485,7 +475,6 @@
   font-weight: 700;
 }
 
-/* Longer notes wrap to several lines: keep the tick full size at the top. */
 .noteSuccess svg {
   flex: none;
   align-self: flex-start;
@@ -532,7 +521,6 @@
   gap: 8px;
 }
 
-/* The user's message with the warning words marked: plain text, pre-wrapped like the original. */
 .marked {
   margin: 0;
   padding: 14px 16px;
@@ -613,7 +601,6 @@
   color: var(--color-surface);
 }
 
-/* "Hantar" under the feedback answers: the card's one main action. */
 .submit {
   min-height: 60px;
   border: 0;
@@ -668,10 +655,6 @@
   background: var(--gradient-primary-hover);
 }
 
-/* --- Layout on wider screens ---------------------------------------------------------------
-   Phones: the column wrappers vanish (display: contents) and the o1–o9 order keeps the reading
-   order: explanation, tips, signs, links, numbers, screenshot text, feedback, again. The
-   disclaimer sits under the verdict banner, above them all. */
 .columns,
 .colMain,
 .colSide {
@@ -694,10 +677,7 @@
   }
 }
 
-/* Computers: two columns under the full-width verdict banner. */
 @media (min-width: 1024px) {
-  /* The two buttons at a comfortable width on the left, and the share note beside them on the
-     same row (ResultActions.module.css), so the row fills the width. */
   .quickActions {
     grid-template-columns: repeat(2, minmax(0, 300px)) minmax(0, 1fr);
     align-items: center;

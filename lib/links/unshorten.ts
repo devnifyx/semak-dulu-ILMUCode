@@ -1,8 +1,6 @@
 import "server-only";
 import { headRequest, isAllowedTarget, type HeadResult } from "./ssrf-guard";
 
-// Known public link shorteners. We only ever contact these hosts; the first non-shortener URL
-// in the redirect chain is the destination, and it is analysed by string/reputation only.
 export const SHORTENERS = new Set([
   "bit.ly",
   "tinyurl.com",
@@ -35,7 +33,6 @@ export function isShortener(url: URL): boolean {
   return SHORTENERS.has(url.hostname.toLowerCase().replace(/^www\./, ""));
 }
 
-// Returns the destination URL, or undefined when the link is not a shortener or can't be followed.
 export async function unshorten(
   raw: string,
   head: (url: URL, timeoutMs: number) => Promise<HeadResult> = headRequest,

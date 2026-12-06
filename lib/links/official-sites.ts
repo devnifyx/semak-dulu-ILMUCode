@@ -3,17 +3,10 @@ import { z } from "zod";
 import { fetchOfficialSiteRows } from "../db";
 import type { Brand } from "./local";
 
-// The brands scammers copy and their real websites, from the Supabase table official_sites
-// (migration 0002). Without Supabase, or when it fails, there is no list and the lookalike check
-// is simply skipped: the other link checks still run (ARCHITECTURE.md §4).
-
 const FRESH_MS = 10 * 60_000; // edits in the table show up within 10 minutes
-// After a failed read: with no list yet, retry soon (5 s, doubling to 60 s); with a list, keep it
-// and retry after a minute. The back-off stops a down database from slowing every check.
 const FIRST_RETRY_MS = 5_000;
 const MAX_RETRY_MS = 60_000;
 
-// Rows are edited by hand (dashboard or DBeaver), so check each one and skip what's malformed.
 const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const Row = z.object({
   name: z.string().trim().min(1).max(60),
@@ -55,10 +48,8 @@ async function load(): Promise<Brand[] | null> {
   return brands;
 }
 
-// null: no list available (not configured, or the first read failed).
 export async function officialSites(): Promise<Brand[] | null> {
   if (cache && Date.now() < cache.until) return cache.brands;
-  // One read at a time: checks arriving together share it.
   loading ??= load().finally(() => {
     loading = null;
   });

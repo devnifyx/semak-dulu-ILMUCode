@@ -20,9 +20,6 @@
   gap: 16px;
 }
 
-
-
-
 .headerActions {
   display: flex;
   flex-wrap: wrap;
@@ -109,7 +106,6 @@
   font-size: 21px;
 }
 
-/* Two tiles a row on a phone, three on wider screens. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -134,7 +130,6 @@
   gap: 8px;
 }
 
-/* Icon above the label: half-width tiles on a phone are too narrow to put them side by side. */
 .tileTop {
   display: flex;
   flex-direction: column;
@@ -223,7 +218,6 @@
   font-size: 22px;
 }
 
-/* --- Daily chart --- */
 .chartFigure {
   margin: 0;
   padding: 20px;
@@ -369,7 +363,6 @@
   white-space: nowrap;
 }
 
-/* The chosen day's numbers, above the plot (hover, tap or keyboard focus picks the day). */
 .readout {
   margin: 0;
   min-height: 52px;
@@ -526,7 +519,6 @@
   }
 }
 
-/* Computers: same near-full width and side margins as the check screens. */
 @media (min-width: 1024px) {
   .page {
     padding-left: 48px;

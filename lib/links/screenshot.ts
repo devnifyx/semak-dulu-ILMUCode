@@ -8,15 +8,12 @@ import { MAX_IMAGE_BYTES, sniffImageType } from "../image";
 // finished picture, and only from Firecrawl's own storage host.
 
 const SCRAPE_URL = "https://api.firecrawl.dev/v2/scrape";
-// Where Firecrawl keeps screenshots. Anything else is refused.
 const SCREENSHOT_HOST = "storage.googleapis.com";
 const SCRAPE_TIMEOUT_MS = 30_000;
 const DOWNLOAD_TIMEOUT_MS = 10_000;
 
 export type Screenshot =
   | { ok: true; dataUrl: string; finalUrl: string }
-  // gone: the page answered with an error (taken down, as scam pages often are within days).
-  // blocked: the site showed a robot check instead of itself; that picture would only confuse.
   | { ok: false; reason: "no_key" | "gone" | "blocked" | "failed" };
 
 const Answer = z.object({
@@ -29,8 +26,6 @@ const Answer = z.object({
   }),
 });
 
-// A robot check instead of the page (Shopee's /verify/captcha, "Just a moment…", "Access denied").
-// The address is checked only after a redirect, since scam links often say "verify" themselves.
 const WALL_TITLE = /just a moment|attention required|access denied|are you a robot|security check|captcha/i;
 const WALL_PATH = /captcha|\/challenge|cdn-cgi|verify\/traffic/i;
 
@@ -90,8 +85,6 @@ export async function takeScreenshot(pageUrl: string, fetcher: typeof fetch = fe
   return { ok: true, dataUrl, finalUrl: answer.data.metadata?.url ?? pageUrl };
 }
 
-// The picture comes back as a short-lived link; it is fetched here and sent on as a data URL, so the
-// page's CSP stays "images from ourselves only" and phones never contact Firecrawl's storage.
 async function downloadPicture(link: string, fetcher: typeof fetch): Promise<string | null> {
   let url: URL;
   try {

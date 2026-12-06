@@ -4,13 +4,8 @@ import { z } from "zod";
 import { env } from "../env";
 import { cacheGet, cacheSet } from "../redis";
 
-// URLhaus (abuse.ch) URL lookup: known malware-download links, e.g. fake "wedding card" APKs.
-// Exact-URL lookup only, never the host lookup: big shared hosts (Google Drive, GitHub) have
-// reported files on them, so a host match would flag every link to them.
-// Returns the subset of URLs that URLhaus lists, or null when there's no key or every lookup failed.
 const ENDPOINT = "https://urlhaus-api.abuse.ch/v1/url/";
 const TIMEOUT_MS = 3_000;
-// Listed: 1 h; not listed: 15 min (like VirusTotal), so an early clean answer doesn't hide a later listing.
 const LISTED_SECONDS = 60 * 60;
 const NOT_LISTED_SECONDS = 15 * 60;
 
@@ -30,7 +25,6 @@ async function lookup(url: string, key: string): Promise<boolean | null> {
     if (!res.ok) return null;
     const reply = Reply.safeParse(await res.json());
     if (!reply.success) return null;
-    // "ok" = listed; "no_results" / "invalid_url" = not listed; anything else is an error.
     const status = reply.data.query_status;
     if (status !== "ok" && status !== "no_results" && status !== "invalid_url") return null;
     const listed = status === "ok";

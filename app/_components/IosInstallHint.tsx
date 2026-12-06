@@ -5,8 +5,6 @@ import type { UI } from "@/lib/i18n";
 import styles from "./Checker.module.css";
 import { SafariShareIcon } from "./icons";
 
-// iPhone has no install prompt and no Share Target (FR-06), so Safari users get a one-time tip on
-// adding SemakDulu to the home screen. Hidden once installed or dismissed on this phone.
 const DISMISSED_KEY = "semakdulu.iosHintDismissed";
 const EVENT = "semakdulu-ios-hint";
 
@@ -31,7 +29,6 @@ function dismiss() {
   try {
     localStorage.setItem(DISMISSED_KEY, "1");
   } catch {
-    // Private browsing: it shows again next visit.
   }
   window.dispatchEvent(new Event(EVENT));
 }

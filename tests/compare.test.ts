@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// "Bandingkan laman": picking the link, Firecrawl screenshots, ilmu-vision's brand answer and the
-// comparison itself. Firecrawl, ILMU and Redis are all faked: no credit is spent.
 const store = vi.hoisted(() => new Map<string, string>());
 vi.mock("@/lib/redis", () => ({
   cacheGet: async (key: string) => store.get(key) ?? null,

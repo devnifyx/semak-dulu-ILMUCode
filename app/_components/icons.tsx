@@ -1,4 +1,3 @@
-// Inline stroke icons (never emoji). Decorative: hidden from screen readers; the text beside them carries the meaning.
 type IconProps = { size?: number };
 
 function Icon({ size = 24, children }: IconProps & { children: React.ReactNode }) {
@@ -175,8 +174,6 @@ export const SafariShareIcon = (p: IconProps) => (
   </Icon>
 );
 
-// The logo mark (same drawing as public/logo.svg and the app icons). The lens gap and text lines are
-// cut out with a mask so it sits on any background; the amber lens means "berhati-hati".
 export const LogoMark = ({ size = 24 }: IconProps) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="14 15 68 66">
     <defs>

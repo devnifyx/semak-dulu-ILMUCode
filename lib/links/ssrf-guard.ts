@@ -40,7 +40,6 @@ for (const [address, prefix] of [
   BLOCKED.addSubnet(address, prefix, "ipv6");
 }
 
-// IPv4-mapped IPv6 (::ffff:10.0.0.1) is matched against the IPv4 rules by Node's BlockList.
 export function isBlockedAddress(address: string): boolean {
   const family = net.isIP(address);
   if (family === 0) return true; // not an IP at all: refuse
@@ -60,7 +59,6 @@ export function guardedLookup(hostname: string, options: dns.LookupOptions, call
   });
 }
 
-// Only http(s) on the default ports. IP-literal hosts skip DNS, so they are checked here.
 export function isAllowedTarget(url: URL): boolean {
   if (url.protocol !== "http:" && url.protocol !== "https:") return false;
   if (url.port !== "" && url.port !== "80" && url.port !== "443") return false;

@@ -31,7 +31,6 @@ export function parsePagePhoto(content: string, brandNames: readonly string[]): 
     const parsed = Output.safeParse(JSON.parse(unfenced));
     if (!parsed.success) return null;
     const said = parsed.data.brand.trim().toLowerCase();
-    // Only a name from our own list counts; anything else the model makes up is dropped.
     const brand = brandNames.find((name) => name.toLowerCase() === said) ?? null;
     return { brand, asksDetails: parsed.data.asks_details };
   } catch {
@@ -39,7 +38,6 @@ export function parsePagePhoto(content: string, brandNames: readonly string[]): 
   }
 }
 
-// null: vision unavailable or an unusable answer; the comparison still shows what it has.
 export async function readPagePhoto(dataUrl: string, brandNames: readonly string[]): Promise<PagePhoto | null> {
   const result = await chat({
     model: OCR_MODEL,

@@ -10,7 +10,6 @@ export function markSegments(message: string, phrases: readonly string[]): Segme
   for (const phrase of phrases) {
     const words = phrase.trim().split(/\s+/).filter(Boolean);
     if (!words.length) continue;
-    // The server matched on the message with line breaks turned into spaces; allow either here.
     const pattern = new RegExp(words.map(escape).join("\\s+"), "gi");
     for (const match of message.matchAll(pattern)) {
       if (match[0]) ranges.push([match.index, match.index + match[0].length]);
@@ -18,7 +17,6 @@ export function markSegments(message: string, phrases: readonly string[]): Segme
   }
   if (!ranges.length) return message ? [{ text: message, marked: false }] : [];
 
-  // Merge overlapping or touching ranges so each word is marked once.
   ranges.sort((a, b) => a[0] - b[0]);
   const merged: [number, number][] = [];
   for (const [start, end] of ranges) {

@@ -1,7 +1,5 @@
 import jsQR from "jsqr";
 
-// Reads a QR code from a photo on the phone; the picture never leaves it. jsQR, because iPhone Safari
-// has no BarcodeDetector. Large photos are scaled down first; a smaller size is tried if that misses.
 const SIZES = [1200, 800];
 
 export async function readQrFromImage(file: File): Promise<string | null> {

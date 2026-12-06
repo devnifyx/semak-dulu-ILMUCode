@@ -23,6 +23,5 @@ export function checkImageDataUrl(dataUrl: string): ImageCheck {
   if (bytes.length > MAX_IMAGE_BYTES) return { ok: false, reason: "too_large" };
   const mime = sniffImageType(bytes);
   if (!mime) return { ok: false, reason: "unsupported_type" };
-  // Rebuild the data URL with the real type, so a mislabelled file can't confuse the OCR call.
   return { ok: true, mime, dataUrl: `data:${mime};base64,${match[2]}` };
 }

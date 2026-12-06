@@ -1,5 +1,3 @@
-// Decorative drawings for the welcome and checking screens. Hidden from screen readers: the text
-// beside them carries the meaning. Plain chat bubbles, not any app's logo.
 
 export function HeroIllustration() {
   return (
@@ -49,7 +47,6 @@ export function HeroIllustration() {
   );
 }
 
-// A shield with a magnifier inside a slowly turning dotted ring (the ring stops under reduced motion).
 export function CheckingShield({ ringClassName }: { ringClassName?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 200 200" width="150" height="150">

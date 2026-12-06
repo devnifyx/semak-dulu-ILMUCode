@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { screenOf, screenUrl, startScreen } from "@/app/_components/screens";
 
-// Each checker screen's address, so a refresh stays on the same screen.
 describe("screen addresses", () => {
   it("gives each screen its own address", () => {
     expect(screenUrl("welcome")).toBe("/");

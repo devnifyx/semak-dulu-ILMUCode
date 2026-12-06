@@ -1,8 +1,5 @@
 import type { MetadataRoute } from "next";
 
-// PWA manifest (FR-06): lets both phones "Add to Home Screen" and open SemakDulu like an app.
-// share_target (FR-17, Android only): WhatsApp → Share → SemakDulu. POST, so the message never
-// appears in a URL; public/sw.js receives it.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SemakDulu",

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// The 7-day "known bad link" memory (lib/links/known-bad.ts), with the cache mocked as a Map.
 const store = vi.hoisted(() => new Map<string, { value: string; ttl: number }>());
 vi.mock("@/lib/redis", () => ({
   cacheGet: async (key: string) => store.get(key)?.value ?? null,
@@ -62,7 +61,6 @@ describe("analyzeLinks with the known-bad memory", () => {
     const [again, other] = await analyzeLinks([BAD, OK], second);
     expect(again.flags).toContain("safe_browsing");
     expect(other.flags).not.toContain("safe_browsing");
-    // Only the unknown link is looked up again.
     expect(second.safeBrowsing).toHaveBeenCalledWith([OK]);
     expect(second.urlhaus).toHaveBeenCalledWith([OK]);
     expect(second.virusTotal).toHaveBeenCalledTimes(1);
