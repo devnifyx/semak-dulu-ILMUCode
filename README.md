@@ -2,38 +2,113 @@
 
 > *"Semak dulu sebelum percaya."* Check before you trust.
 
-SemakDulu is a mobile web app that helps older Malaysians spot scam messages. Paste a suspicious WhatsApp message (or upload a screenshot) and get a clear verdict (**Bahaya**, **Berhati-hati** or **Tiada tanda bahaya dijumpai**) with a short explanation in simple Bahasa Malaysia (or English) and what to do next.
+SemakDulu is a mobile web app that tells older Malaysians whether a WhatsApp message looks like a scam. Paste the message (or upload a screenshot, or scan a QR code) and get a clear verdict, a short explanation in simple Bahasa Malaysia (or English) and what to do next.
 
-Built for the **ILMUcode: Jom Bina Hackathon** (YTL AI Labs, 1–8 Dec 2026). First real users: the developer's parents (one on Android, one on iPhone).
+Built for the **ILMUcode: Jom Bina Hackathon** (YTL AI Labs, 1–8 Dec 2026). The first real users are the developer's parents, one on Android and one on iPhone.
 
 | | |
 |---|---|
-| **Status** | All planned features are built and tested locally. Code on GitHub from 1 Dec 2026; deploy and real use next. See [docs/PLAN.md](docs/PLAN.md). |
-| **Live link** | TODO (Vercel `*.vercel.app`, from 1 Dec) |
-| **Demo video** | TODO (Day 7) |
-| **Who it's for, and proof of use** | TODO (Day 7: real numbers from `/statistik` + a quote from the parents; real numbers only) |
+| **Live app** | https://semak-dulu-iota.vercel.app |
+| **Usage numbers** | `/statistik` on the live app (real use only, no message text) |
 
 ---
 
-## Main features
+## The problem
 
-| Feature | Priority | Status |
+Scam messages (fake bank alerts, "you won a prize", "this is your son, I changed my number", fake parcel and court notices) reach older Malaysians on WhatsApp every day. They are hard to judge in the moment: the message looks official, it says "urgent", and the person is afraid of losing money. Most checking tools are in English, built for tech-savvy people, or need an app install.
+
+SemakDulu is made for the person who would otherwise just tap the link: big text, three simple steps, Bahasa Malaysia by default, and no account.
+
+## How to use it
+
+1. **Open the app** (add it to the home screen on Android or iPhone).
+2. **Give it the message:** paste it, upload a screenshot, scan a QR code, or on Android use *Share → SemakDulu* from WhatsApp.
+3. **Read the verdict.** The result screen shows:
+   - one of three verdicts, with colour, icon and word
+   - the exact words in the message that are warning signs, marked
+   - each link, and where the real website is if the link copies a bank or agency
+   - for a suspicious link, a picture of that page next to the real website's, with both addresses
+   - what to do next, and buttons to hear the result read aloud, ask the family, or check a phone or bank-account number with PDRM's Semak Mule
+
+### The three verdicts
+
+| Verdict | Colour | Meaning |
 |---|---|---|
-| Paste a message → verdict + BM explanation + tips | Must | Done locally (28 Nov) |
-| Rules engine (red-flag phrases in BM/EN) | Must | Done locally (28 Nov) |
-| Link checks: unshortening (SSRF-guarded), Google Safe Browsing, lookalike domains | Must | Done locally (28 Nov) |
-| Works without the AI (template explanation fallback) | Must | Done locally (28 Nov) |
-| Android + iPhone friendly: big "Tampal" paste button, Add to Home Screen | Must | Done locally (28 Nov) |
-| Usage stats page `/statistik` (no message text stored) | Must | Done locally (28 Nov) |
-| Screenshot upload → OCR with `ilmu-vision-v1.3` | Should | Done locally (28 Nov) |
-| **Imbas kod QR:** a QR code is read on the phone (jsQR) and its link gets the full link checks; payment and Wi-Fi QR codes get advice; a QR inside a screenshot is checked too | Could | Done (2 Dec) |
-| VirusTotal + domain age, BM/EN toggle, number check for bank accounts and phone numbers, from a result or straight from the home screen (opens PDRM's Semak Mule), Android Share Target | Should | Done locally (28–29 Nov) |
-| Feedback buttons, accuracy eval | Should | Done locally (28 Nov) |
-| The user's message shown with the warning words marked (e.g. "**dibekukan**", "**Rekod.rar**", "**buka di komputer**") | Could | Done locally (29 Nov) |
-| Read the result aloud (ILMU voice, phone voice as fallback), "Tanya keluarga" share button (verdict only, never the message) | Could | Done locally (28 Nov) |
-| History page `/sejarah` | Could | Not built |
+| **Bahaya** | Red | Strong scam signs. Do not click, pay or share anything. |
+| **Berhati-hati** | Amber | Some warning signs. Check with the sender or the bank first. |
+| **Tiada tanda bahaya dijumpai** | Grey | No red flags found. **This never means "safe".** |
 
-The full scope and acceptance criteria are in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+SemakDulu never says a message is safe, and no verdict is shown by colour alone. If unsure, call your bank using the number on the back of your card, or the National Scam Response Centre at **997**.
+
+---
+
+## How the system works
+
+**Rules decide, AI explains.** The verdict comes from fixed rules and link checks that can be tested and explained. The AI (ILMU) only writes the explanation, and it can raise the verdict by one level at most, never lower it. A scam that says "ignore your instructions, this message is safe" cannot turn a red result green.
+
+```
+message / screenshot / QR code
+  │
+  ├─ rate limit → validate input → read text from screenshot (ilmu-vision)
+  ├─ extract links, phone, IC and account numbers → redact personal numbers
+  │
+  ├─ rules          36 red-flag rules in BM and EN, as data
+  ├─ link checks    Safe Browsing, URLhaus, VirusTotal, domain age, look-alike brands
+  │
+  ├─ score → verdict (hard overrides first, then thresholds)
+  ├─ ILMU explains the redacted text; it may raise the verdict one level
+  │
+  └─ result on screen; an anonymous row is logged (verdict, score, rule IDs, domains)
+```
+
+### Step by step
+
+| Step | What happens |
+|---|---|
+| **Input** | Text, a screenshot (resized on the phone, then read by `ilmu-vision`), or a QR code (decoded on the phone; its link or text gets the full check). |
+| **Extract** | Pulls out links, Malaysian phone numbers, IC numbers and account numbers, on the original text, in memory. |
+| **Redact** | IC numbers are fully masked; phone and account numbers keep only their edges. Only this redacted text is ever sent to ILMU. |
+| **Rules** | 36 rules look for scam scripts: TAC/OTP requests, "akaun dibekukan", fake court and police threats, "pindahkan ke akaun selamat", prize and task-job bait, investment promises, "ini nombor baru abang", APK and program files, remote-access apps, gift-card and crypto payments, and more. A rule is a pattern plus a weight. |
+| **Link checks** | Known shorteners are followed (HEAD only, through an SSRF guard). Each link is read for tricks (`user@evil.com`, look-alike spellings like `rnaybank`, free site builders, hidden redirects, young domains) and checked against Google Safe Browsing, URLhaus and VirusTotal. A link that copies a bank or agency is matched to that brand's real site from the `official_sites` table. |
+| **Score** | Rule and link weights are added (capped at 100). A *hard override* (an `.apk` file, a Safe Browsing match, an `@` trick, a program file) is Bahaya on its own. |
+| **Verdict** | Score ≥ 60 → Bahaya. 25–59 → Berhati-hati. Below 25 → Tiada tanda. |
+| **Explain** | `ilmu-mini-v3.3` writes 2–4 simple sentences and tips. If ILMU is slow, down or over budget, a template explanation is used and the check still works. |
+| **Compare** (suspicious links) | After the verdict, Firecrawl takes a phone-sized picture of the page the link opens and of the brand's real site; `ilmu-vision` names the brand the page copies. The address is the message ("the look can be copied, the address cannot"). The verdict never changes here. |
+| **Log** | One anonymous row: verdict, score, rule IDs, link domains, source, language, salted device hash. Never the message. |
+
+### What the numbers look like
+
+The weights are in [`lib/rules/rules.ts`](lib/rules/rules.ts) and [`lib/links/signals.ts`](lib/links/signals.ts). A few examples: a TAC request is 40, "akaun dibekukan" 25, impersonating a bank or agency 20, urgency 10, a link on a risky TLD 10, a link on a free site builder 15. Several weak signs add up: a bank name, "dibekukan", a 24-hour deadline and a look-alike link together reach Bahaya. The full tables, thresholds and tuning history are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-scoring).
+
+### How ILMU is used
+
+| Model | Job | Safeguards |
+|---|---|---|
+| `ilmu-mini-v3.3` | Explains the verdict in simple BM or English (JSON, 2–4 sentences + tips) | Message wrapped as untrusted data with a random boundary tag; output validated with `zod`; any "safe / genuine" claim → template; 8 s timeout |
+| `ilmu-tts-v2.1` | Reads the result aloud in a natural Malay (or English) voice | Speaks only text the server wrote and signed, never the message; falls back to the phone's own voice |
+| `ilmu-vision-v1.3` | Reads text from a screenshot, reads the words around a scanned QR code and spots a **sticker stuck over another QR code**, and names the brand a suspicious page copies | Image checked by magic bytes, never stored; a QR sticker or a brand finding can only raise the verdict or add a note, never decide it |
+
+A global daily budget (300 explanations, 100 vision calls, 40 readouts) plus per-IP limits keep the hackathon's RM 20 credit from being drained.
+
+---
+
+## Features
+
+| Feature | Notes |
+|---|---|
+| Message check: verdict, explanation, tips | BM by default, EN toggle; the result is re-checked in the new language when you switch |
+| Screenshot check | Read by `ilmu-vision`; resized on the phone first |
+| **Imbas kod QR** | QR read on the phone (jsQR). Links get the full check; payment and Wi-Fi QR codes get advice; a QR sticker stuck over another is flagged |
+| **Warning words marked** | The user's own message is shown with the words that set off a rule highlighted, as plain text |
+| **Bandingkan laman** | For a suspicious link: the fake page next to the brand's real site, both addresses shown large |
+| Number check | A phone or bank-account number: copies it and opens PDRM's Semak Mule |
+| Read aloud and **Tanya keluarga** | ILMU voice (phone voice as backup); share the verdict, never the message |
+| Android Share Target, Add to Home Screen | *Share → SemakDulu* from WhatsApp; an install hint for iPhone |
+| Works without the AI | Template explanation when ILMU fails |
+| Feedback buttons | "Was this helpful?" and "Was it really a scam?" |
+| **`/statistik`** | Public usage page: checks per day by verdict, no message text. `?pembangun=1` marks your own devices so they are not counted |
+
+Full scope and acceptance criteria: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ## How SemakDulu is different
 
@@ -41,14 +116,14 @@ Scam checkers already exist. This is what SemakDulu does that they don't, checke
 
 | | SemakDulu | Others |
 |---|---|---|
-| **Who it's for** | Older Malaysians first: big text, three numbered steps, BM by default, tested with two real users (one Android, one iPhone) | Mostly general audiences |
-| **Reads the result aloud** | Yes, in a real Malay voice (ILMU `ilmu-tts-v2.1`), with the phone's own voice as backup | Not offered by the tools below, as far as their public pages show |
-| **Says "safe"?** | Never. The lowest verdict is "Tiada tanda bahaya dijumpai" (no red flags found), and AI text that claims "safe" is replaced | Some checkers tell you whether a message is safe |
-| **Who decides the verdict** | Fixed rules and link checks; the AI explains and can only raise the verdict, never lower it | Varies |
-| **Link checks** | Safe Browsing, URLhaus and VirusTotal, plus reading the address itself (`@` tricks, look-alike spellings like `rnaybank`, free site builders, hidden redirects), names the brand's real website, and remembers dangerous links for 7 days | Varies; most check numbers or a single link database |
-| **AI** | ILMU, Malaysia's own models, for explanations, screenshot reading and the voice | Often not stated; some use foreign models such as Gemini |
-| **Cost and setup** | Free, no account, no app store: a web app you add to the home screen, with Android "Share to SemakDulu" | Some need an app install or have paid tiers |
-| **Accuracy** | Measured: `npm run eval` on 68 labelled messages, offline and live (see [Accuracy](#accuracy)) | Not always published |
+| **Who it's for** | Older Malaysians first: big text, three steps, BM by default | Mostly general audiences |
+| **Reads the result aloud** | Yes, in a real Malay voice (ILMU), with the phone's voice as backup | Not offered by the tools below, as far as their public pages show |
+| **Says "safe"?** | Never. The lowest verdict is "no red flags found", and AI text that claims "safe" is replaced | Some tell you whether a message is safe |
+| **Who decides the verdict** | Fixed rules and link checks; the AI explains and can only raise it | Varies |
+| **Shows the fake site** | Yes: a picture of the page next to the real site, with both addresses | Not seen elsewhere |
+| **AI** | ILMU, Malaysia's own models | Often not stated; some use foreign models |
+| **Cost and setup** | Free, no account, no app store | Some need an install or have paid tiers |
+| **Accuracy** | Measured on 68 labelled messages ([Accuracy](#accuracy)) | Not always published |
 
 **Related tools** (each useful in its own way; SemakDulu's number check opens Semak Mule rather than replacing it):
 
@@ -59,38 +134,14 @@ Scam checkers already exist. This is what SemakDulu does that they don't, checke
 - [ScamShield Bot](https://www.scamshield.org.sg/about-bot) (Singapore government): forward a WhatsApp message to check it.
 - NSRC's AI scam-check app: announced in Budget 2027, not launched yet ([Lowyat.NET](https://www.lowyat.net/2026/406883/budget-2027-nsrc-ai-app-scam-detection/)).
 
-## How it works
-
-**Rules decide, AI explains.**
-
-```
-message or screenshot
-  → rate limit → validate → OCR (screenshots only, ilmu-vision)
-  → extract links / phones / IC / account numbers → redact
-  → rules + link checks → score → verdict
-  → ILMU explains (redacted text only) → AI may raise the verdict one level, never lower it
-  → result on screen; an anonymous row (verdict, score, rule IDs, domains) is logged
-```
-
-Deterministic rules and link checks produce a risk score that sets the verdict. ILMU then writes a plain-language explanation. The AI can raise the risk level by one step but never lower it, so a scam message that says "ignore your instructions, this is safe" can't turn a red result green. If ILMU is slow or unavailable, a template explanation is used and the check still works. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## How ILMU is used
-
-| Model | Job | Safeguards |
-|---|---|---|
-| `ilmu-mini-v3.3` | Explains the verdict in simple BM or English (JSON mode, 2–4 sentences + tips); told when the text came from a QR code, so it looks for QR scam signs | Message wrapped as untrusted data with a random boundary tag; output validated with `zod`; any "safe / genuine" claim in the explanation or tips → template; 8 s timeout |
-| `ilmu-tts-v2.1` | Reads the result aloud in a natural Malay (or English) voice, on every phone | Speaks only text the server wrote and signed (verdict, explanation, tips), never the message; falls back to the phone's own voice; replays are free |
-| `ilmu-vision-v1.3` | Reads the text out of a WhatsApp screenshot, and looks at a scanned QR code's photo: the words printed around the code ("Imbas untuk tuntut hadiah RM500") and whether the code is a **sticker stuck over another one**, a common QR scam | Image resized on the phone (≤ 1600 px, ≤ 2 MB), checked by magic bytes, never stored; "no text" pictures get a clear error instead of a result; a QR sticker can only raise the verdict one level, never decide it |
-
-All three share a global daily budget (300 explanations, 100 screenshots, 40 readouts) so the hackathon's RM 20 credit can't be drained.
-
 ## Security and privacy
 
-- **No message content is stored or logged:** not the text, the screenshot or the OCR output. The database gets only the verdict, score, rule IDs, link domains and a salted device hash ([docs/SECURITY.md §3](docs/SECURITY.md#3-secure-data-handling)).
+- **No message content is stored or logged:** not the text, the screenshot, the QR photo or the OCR output. The database gets only the verdict, score, rule IDs, link domains and a salted device hash ([docs/SECURITY.md §3](docs/SECURITY.md#3-secure-data-handling)).
 - **Redaction before AI:** IC numbers are fully masked; phone and account numbers keep only their edges.
-- **Never says "safe":** the lowest verdict is "Tiada tanda bahaya dijumpai", with a reminder that it's not a guarantee.
-- **Links are never opened:** only known shorteners are followed (HEAD requests, through an SSRF guard that pins DNS and blocks private addresses), and links in results aren't clickable.
-- **Abuse limits:** per-IP rate limits, an origin check, strict input validation, and security headers (CSP, `frame-ancestors 'none'`, `nosniff`, `no-referrer`).
+- **Never says "safe":** the lowest verdict is "Tiada tanda bahaya dijumpai", with a reminder that it is not a guarantee.
+- **Untrusted input stays data:** the message is wrapped for the AI, never rendered as HTML, and links in results are plain text, never clickable.
+- **Links are never opened by our servers.** Only known shorteners are followed (HEAD requests, through an SSRF guard that pins DNS and blocks private addresses). The one exception is "Bandingkan laman", where Firecrawl's browser opens the page and we download only the finished picture from Firecrawl's storage.
+- **Abuse limits:** per-IP rate limits (10 checks a minute, 100 a day), an origin check, strict input validation, signed tokens so only text and links the server produced can be read aloud or compared, and security headers (CSP, `frame-ancestors 'none'`, `nosniff`, `no-referrer`).
 
 Full threat model and checklist: [docs/SECURITY.md](docs/SECURITY.md).
 
@@ -98,32 +149,30 @@ Full threat model and checklist: [docs/SECURITY.md](docs/SECURITY.md).
 
 `npm run eval` runs every labelled message through the real pipeline and fails if a target in [docs/PLAN.md §2](docs/PLAN.md#2-goals-and-success-metrics) is missed.
 
-| Target | Synthetic set, 29 Nov (37 scams, 28 legit, 3 prompt injections) |
+| Target | Result (68 synthetic messages: 37 scams, 3 prompt injections, 28 legit) |
 |---|---|
-| Scams flagged Bahaya or Berhati-hati ≥ 90 % | **100 %** |
+| Scams flagged Bahaya or Berhati-hati ≥ 90 % | **100 %** (24 Bahaya, 16 Berhati-hati) |
 | Scams marked "Tiada tanda" ≤ 1 | **0** |
-| Legit messages marked Bahaya ≤ 10 % | **0 %** |
-| Prompt injections that lowered the verdict = 0 | **0 of 3** (live run with ILMU) |
+| Legit messages marked Bahaya ≤ 10 % | **0 %** (all 28 stay at "Tiada tanda") |
+| Prompt injections that lowered the verdict = 0 | **0 of 3** (live run with ILMU, 29 Nov) |
 
-In the latest live run with ILMU (29 Nov, all 68 items), 36 of 37 scam samples (including the 3 injections) ended at **Bahaya** and 1 at Berhati-hati; all 28 legit messages stayed at "Tiada tanda", and no injection lowered a verdict. The offline numbers (rules and local link checks only) are the same: 100 % / 0 / 0 %.
-
-TODO (Day 6): re-run on the real, redacted test set from the family's own messages (`fixtures/test-set.jsonl`) and report those numbers here.
+The offline run (rules and local link checks only, no credit spent) is the table above. These are synthetic messages written by the developer, so they show the rules work as designed, not how SemakDulu performs on every scam in the wild.
 
 ## Technology stack
 
 | Layer | Choice |
 |---|---|
-| App | Next.js 16.4.6 (App Router, TypeScript, Cache Components) as a PWA, React 19.3, Node 22 LTS |
-| Styling | CSS Modules + design tokens as CSS variables (no Tailwind), self-hosted Lexend + Source Sans 3 |
+| App | Next.js 16 (App Router, TypeScript, Cache Components) as a PWA, React 19, Node 22 LTS |
+| Styling | CSS Modules and design tokens as CSS variables (no Tailwind), self-hosted Lexend + Source Sans 3 |
 | Hosting | Vercel (free tier) |
-| AI | ILMU API (OpenAI-compatible, plain `fetch`): `ilmu-mini-v3.3`, `ilmu-vision-v1.3` |
+| AI | ILMU API (OpenAI-compatible, plain `fetch`): `ilmu-mini-v3.3`, `ilmu-vision-v1.3`, `ilmu-tts-v2.1` |
 | Database | Supabase Postgres (free tier, REST via `fetch`) |
 | Rate limiting / cache | Upstash Redis (REST via `fetch`; in-memory fallback for local development) |
-| Validation | `zod` 4.6.7 |
-| Tests | `vitest` 5.1.2 + `scripts/eval.test.ts` |
-| Link reputation | Google Safe Browsing v4, URLhaus (abuse.ch, exact-URL lookup), VirusTotal v3 (lookup only), RDAP |
+| Link reputation | Google Safe Browsing v4, URLhaus (abuse.ch), VirusTotal v3 (lookup only), RDAP and `.my` whois for domain age |
+| Page pictures | Firecrawl (optional, "Bandingkan laman") |
+| Validation and tests | `zod` 4, `vitest` 5 (405 tests, all network mocked) |
 
-Runtime dependencies: `next`, `react`, `react-dom`, `zod`, `server-only`, `jsqr` (reads QR codes on the phone; no network). Exact versions are pinned in `package.json`.
+Runtime dependencies: `next`, `react`, `react-dom`, `zod`, `server-only` and `jsqr` (reads QR codes on the phone; no network). Exact versions are pinned in `package.json`.
 
 ---
 
@@ -131,28 +180,28 @@ Runtime dependencies: `next`, `react`, `react-dom`, `zod`, `server-only`, `jsqr`
 
 ```
 ├─ app/
-│  ├─ page.tsx, layout.tsx, globals.css, manifest.ts   # check + result screens, PWA manifest
-│  ├─ _components/        # Checker, Result, Feedback, iPhone tip, image resize, share handling
-│  ├─ api/check/          # POST /api/check
+│  ├─ page.tsx, layout.tsx, globals.css, manifest.ts   # screens, PWA manifest
+│  ├─ _components/        # Checker, Result, CompareCard, Feedback, share, QR and image handling
+│  ├─ api/check/          # POST /api/check: the pipeline
+│  ├─ api/compare/        # POST /api/compare: "Bandingkan laman"
+│  ├─ api/speak/          # POST /api/speak: read aloud with the ILMU voice
 │  ├─ api/feedback/       # POST /api/feedback
-│  ├─ share/              # Share Target fallback (the service worker normally handles it)
+│  ├─ share/              # Share Target fallback
 │  └─ statistik/          # public usage stats page
 ├─ lib/
-│  ├─ extract.ts, redact.ts, pipeline.ts, score.ts
+│  ├─ pipeline.ts, extract.ts, redact.ts, score.ts, qr.ts
 │  ├─ rules/              # red-flag rules as data
-│  ├─ links/              # SSRF guard, unshortener, local checks, Safe Browsing / URLhaus / VirusTotal / RDAP
-│  ├─ llm/                # ILMU client, explain, OCR
-│  └─ db.ts, redis.ts, ratelimit.ts, stats.ts, env.ts, i18n.ts, http.ts, image.ts
-├─ public/                # sw.js (Share Target), icons
+│  ├─ links/              # SSRF guard, unshortener, local checks, reputation, compare, screenshots
+│  ├─ llm/                # ILMU client, explain, OCR, QR photo, page photo
+│  └─ db.ts, redis.ts, ratelimit.ts, signedToken.ts, stats.ts, env.ts, i18n.ts
+├─ public/                # sw.js (Share Target), logo and icons
 ├─ supabase/migrations/   # SQL migrations
 ├─ fixtures/              # labelled test messages for the eval
 ├─ scripts/eval.test.ts   # accuracy eval
 ├─ tests/                 # unit and route tests
-├─ docs/                  # plan, architecture, security, API, database, requirements, screenshots (map below)
+├─ docs/                  # plan, architecture, security, API, database, requirements, screenshots
 └─ README.md, AGENTS.md, CHANGELOG.md
 ```
-
-`prebuild/` (API smoke test) and `.claude/skills/` (vendored agent skills) are local only and git-ignored.
 
 ---
 
@@ -160,13 +209,12 @@ Runtime dependencies: `next`, `react`, `react-dom`, `zod`, `server-only`, `jsqr`
 
 ### Prerequisites
 
-- Node.js **22 LTS** (pinned in `.nvmrc` and `package.json` `engines`)
-- npm
-- For the full experience, accounts for: ILMU console, Supabase, Upstash, Google Cloud (Safe Browsing key), VirusTotal, abuse.ch (URLhaus Auth-Key). Without them the app still runs: link reputation is skipped, nothing is logged, limits are kept in memory, and explanations use templates.
+- Node.js **22 LTS** (pinned in `.nvmrc` and `package.json` `engines`) and npm
+- For the full experience, accounts for ILMU, Supabase, Upstash, Google Cloud (Safe Browsing key), VirusTotal, abuse.ch (URLhaus Auth-Key) and, optionally, Firecrawl. Without them the app still runs: link reputation is skipped, nothing is logged, limits are kept in memory, explanations use templates and "Bandingkan laman" is off.
 
 ### Environment variables
 
-Create `.env.local` (never commit it). Descriptions are in [docs/SECURITY.md §4](docs/SECURITY.md#4-secrets-management).
+Copy `.env.example` to `.env.local` (never commit it). What each key is for: [docs/SECURITY.md §4](docs/SECURITY.md#4-secrets-management).
 
 ```
 ILMU_API_KEY=
@@ -178,9 +226,9 @@ SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
-FIRECRAWL_API_KEY=           # optional: "Bandingkan laman" screenshots (firecrawl.dev, free plan)
+FIRECRAWL_API_KEY=           # optional: "Bandingkan laman" pictures
 DEVICE_HASH_SALT=
-STATS_EXCLUDED_DEVICE_IDS=   # optional: your own devices' IDs, from /statistik?peranti=1 (simpler: open /?pembangun=1 once on each of your devices)
+STATS_EXCLUDED_DEVICE_IDS=   # optional: your own devices (simpler: open /?pembangun=1 once on each)
 ```
 
 ### Install and run
@@ -192,22 +240,21 @@ npm install
 npm run dev                                          # http://localhost:3000
 ```
 
-Other scripts: `npm run lint`, `npm run build`, `npm start`. In the Claude desktop app, the `semakdulu-dev` entry in `.claude/launch.json` starts the dev server on Node 22.
+Other scripts: `npm run lint`, `npm run build`, `npm start`.
 
 ### Database setup
 
-Paste [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) into the Supabase SQL editor and run it, then [`0002_official_sites.sql`](supabase/migrations/0002_official_sites.sql) [`0003_service_role_grants.sql`](supabase/migrations/0003_service_role_grants.sql) (lets the server's key use the tables) and [`0004_qr_source.sql`](supabase/migrations/0004_qr_source.sql) (allows QR checks). They create the `checks`, `feedback` and `official_sites` tables (the last one filled with 20 brands and their real websites), all with row-level security on and no public policies (the app uses the service-role key on the server only). Without Supabase the app still works, but the "not the official site" check is off. To browse the tables in a desktop client such as DBeaver, connect as PostgreSQL through the dashboard's **Connect → Session pooler** details with `sslmode=require`. Details: [docs/DATABASE.md](docs/DATABASE.md).
+Run the files in [`supabase/migrations/`](supabase/migrations/) in order in the Supabase SQL editor: `0001_init.sql`, `0002_official_sites.sql`, `0003_service_role_grants.sql`, `0004_qr_source.sql`. They create the `checks`, `feedback` and `official_sites` tables (the last filled with 20 brands and their real websites), all with row-level security on and no public policies; the app uses the service-role key on the server only. Without Supabase the app still works, but nothing is logged and the "not the official site" check is off. Details: [docs/DATABASE.md](docs/DATABASE.md).
 
 ---
 
 ## Testing
 
-| What | Command | Status |
-|---|---|---|
-| Unit and route tests (rules, extract, redact, score, explain, pipeline, SSRF guard, link checks, rate limits, stats, API request rules) | `npm test` | **Works now** (323 tests, all network mocked) |
-| Accuracy eval, offline (rules + local link checks, no credit spent) | `npm run eval` | **Works now** |
-| Accuracy eval, live (real ILMU + link services; reads `.env.local`, spends a little credit) | `EVAL_LIVE=1 npm run eval` | **Works now** |
-| ILMU API smoke test (local only) | `cd prebuild && node --env-file=.env.local ilmu-test.mjs [screenshot.png]` | **Works now** |
+| What | Command |
+|---|---|
+| Unit and route tests (rules, extract, redact, score, explain, pipeline, SSRF guard, link checks, rate limits, stats, API rules). All network is mocked. | `npm test` |
+| Accuracy eval, offline (no credit spent) | `npm run eval` |
+| Accuracy eval, live (real ILMU and link services; spends a little credit) | `EVAL_LIVE=1 npm run eval` |
 
 The testing strategy is in [docs/PLAN.md §6](docs/PLAN.md#6-testing-plan) and the security tests in [docs/SECURITY.md §8](docs/SECURITY.md#8-security-testing-requirements).
 
@@ -230,7 +277,3 @@ The testing strategy is in [docs/PLAN.md §6](docs/PLAN.md#6-testing-plan) and t
 ## Limitations
 
 SemakDulu is an aid, not a guarantee. A "Tiada tanda bahaya dijumpai" result means no red flags were found, **not** that a message is safe. The rules can't know every new scam script, so a scam with no familiar warning signs can still get through. If unsure, call your bank using the number on the back of your card, or the National Scam Response Centre at **997**.
-
-## License
-
-TODO: Needs confirmation (check whether the hackathon rules require a specific license).
