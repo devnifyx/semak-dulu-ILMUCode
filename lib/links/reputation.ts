@@ -40,10 +40,8 @@ export async function safeBrowsingMatches(urls: string[]): Promise<Set<string> |
   }
 }
 
-// VirusTotal v3 URL report LOOKUP only (GET /urls/{id}); we never submit URLs for scanning, because
-// submissions are shared with the VirusTotal community. Cached by URL hash (free tier: 4/min):
-// a flag for 6 h, but "nothing found" for only 15 min, so a scammer who checks a brand-new link
-// first can't keep it looking clean for hours after VirusTotal lists it (security audit, 3 Dec).
+// VirusTotal URL report LOOKUP only (we never submit URLs: submissions are shared publicly).
+// A flag is cached 6 h but "nothing found" only 15 min, so a brand-new scam link can't look clean for hours.
 const VT_FLAGGED_SECONDS = 6 * 60 * 60;
 const CLEAN_CACHE_SECONDS = 15 * 60;
 
@@ -105,9 +103,7 @@ export async function domainAgeDays(domain: string): Promise<number | null> {
         if (registered) return Math.floor((Date.now() - new Date(registered).getTime()) / 86_400_000);
       }
     }
-    // `.my` has no RDAP in the IANA bootstrap; MYNIC's RDAP/whois web form needs a captcha, but its
-    // classic whois server (whois.mynic.my, port 43) answers plain text (checked 4 Dec). Only the
-    // creation date is read, so no registrant details are ever touched.
+    // `.my` has no RDAP; MYNIC's classic whois (port 43) answers plain text. Only the creation date is read.
     const tld = domain.split(".").pop() ?? "";
     if (["my", "com.my", "net.my", "org.my", "gov.my", "edu.my", "name.my"].includes(tld)) {
       const created = await whoisCreatedDate(domain, "whois.mynic.my");

@@ -21,9 +21,8 @@ export function classifyQr(raw: string | null | undefined): QrContent {
   return { kind: "text", text };
 }
 
-// Signals from looking at the QR photo with ilmu-vision (lib/llm/qrPhoto.ts). The ID is stored
-// with the rule IDs: never rename it. Weight 0: it doesn't add to the rules' score; as an AI
-// finding it can only raise the verdict by one level (lib/pipeline.ts, AGENTS.md rule 4).
+// Signals from the QR photo (lib/llm/qrPhoto.ts). The ID is stored with rule IDs: never rename it.
+// Weight 0: as an AI finding it can only raise the verdict one level (AGENTS.md rule 4).
 export const QR_STICKER = "qr_sticker";
 export const QR_SIGNALS = new Map([
   [

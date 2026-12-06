@@ -3,13 +3,12 @@ import { z } from "zod";
 import { env } from "../env";
 import { MAX_IMAGE_BYTES, sniffImageType } from "../image";
 
-// "Bandingkan laman": a picture of a web page as a phone shows it, taken by Firecrawl
-// (firecrawl.dev, POST /v2/scrape). Firecrawl's browser opens the page, not our server, so a
-// scam page never runs anywhere near us (SECURITY.md §5). We only download the finished picture,
-// and only from Firecrawl's own storage host. Tested 4 Dec: ~6 s and 1 credit for a 390×844 PNG.
+// "Bandingkan laman": a phone-sized picture of a page, taken by Firecrawl (POST /v2/scrape).
+// Firecrawl's browser opens the page, not our server (SECURITY.md §5); we only download the
+// finished picture, and only from Firecrawl's own storage host.
 
 const SCRAPE_URL = "https://api.firecrawl.dev/v2/scrape";
-// Where Firecrawl keeps screenshots (seen 4 Dec). Anything else in the answer is refused.
+// Where Firecrawl keeps screenshots. Anything else is refused.
 const SCREENSHOT_HOST = "storage.googleapis.com";
 const SCRAPE_TIMEOUT_MS = 30_000;
 const DOWNLOAD_TIMEOUT_MS = 10_000;
@@ -30,9 +29,8 @@ const Answer = z.object({
   }),
 });
 
-// A robot check in place of the page: Shopee sends Firecrawl to /verify/captcha (seen 4 Dec), and
-// Cloudflare-style walls are titled "Just a moment…" or "Access denied". The address is only looked
-// at when the site moved us somewhere else, since scam links themselves often say "verify".
+// A robot check instead of the page (Shopee's /verify/captcha, "Just a moment…", "Access denied").
+// The address is checked only after a redirect, since scam links often say "verify" themselves.
 const WALL_TITLE = /just a moment|attention required|access denied|are you a robot|security check|captcha/i;
 const WALL_PATH = /captcha|\/challenge|cdn-cgi|verify\/traffic/i;
 

@@ -6,8 +6,7 @@ import { domainAgeDays, safeBrowsingMatches, virusTotalMalicious } from "./reput
 import { isShortener, toUrl, unshorten } from "./unshorten";
 import { urlhausMatches } from "./urlhaus";
 
-// official: the real website of the brand a lookalike link copies, from the official_sites table
-// (never from the message), so the result screen can say where the real site is.
+// official: the real website of the brand a lookalike link copies (from official_sites, never the message).
 export type LinkAnalysis = { url: string; finalUrl?: string; flags: string[]; official?: { name: string; site: string } };
 
 const MAX_LINKS = 5;
@@ -39,8 +38,7 @@ const realDeps: LinkDeps = {
 export async function analyzeLinks(
   rawUrls: string[],
   deps: LinkDeps = realDeps,
-  // The message text, for the claimed-brand check (brand_mismatch). QR-sourced text is a message
-  // too; without it the check is skipped and every other signal still runs.
+  // The message text, for brand_mismatch; without it that check is skipped.
   messageText = "",
 ): Promise<LinkAnalysis[]> {
   const links = rawUrls
@@ -48,8 +46,7 @@ export async function analyzeLinks(
     .map((raw) => ({ raw, url: toUrl(raw) }))
     .filter((l): l is { raw: string; url: URL } => l.url !== null);
 
-  // 1. Follow shorteners (only shortener hosts are ever contacted), and get the brand list.
-  // No list (Supabase not set up or down) only skips the lookalike check.
+  // 1. Follow shorteners and load the brand list (no list only skips the lookalike check).
   const [finals, brandList] = await Promise.all([
     Promise.all(links.map((l) => (isShortener(l.url) ? deps.unshorten(l.raw) : undefined))),
     links.length ? deps.officialSites() : null,
@@ -60,8 +57,7 @@ export async function analyzeLinks(
     return { ...l, final, effective: final ?? l.url };
   });
 
-  // 2. Reputation lookups in parallel; any failure just means "no signal". Links an outside
-  // service flagged in the last 7 days (lib/links/known-bad.ts) aren't looked up again.
+  // 2. Reputation lookups in parallel (a failure means no signal); recently flagged links skip the lookup.
   const checkUrls = [...new Set(targets.flatMap((t) => [t.url.toString(), ...(t.final ? [t.final.toString()] : [])]))];
   const known = checkUrls.length ? await deps.knownBad(checkUrls) : new Map<string, string[]>();
   const fresh = checkUrls.filter((u) => !known.has(u));
@@ -88,7 +84,6 @@ export async function analyzeLinks(
   }
   await deps.rememberBad(new Map(fresh.map((u) => [u, outside.get(u) ?? []])));
 
-  // 3. Flags per link (original and destination).
   const mismatchBrands = brandMismatches(messageText, targets.map((t) => t.effective), brands);
   return targets.map((t) => {
     const flags = new Set<string>([...localSignals(t.url, brands), ...(t.final ? localSignals(t.final, brands) : [])]);

@@ -3,12 +3,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "./env";
 import type { Lang } from "./types";
 
-// /api/check signs what the result screen may later send back, so the endpoints that spend credit
-// only act on things this server produced:
-// - /api/speak voices only text /api/check wrote (not a free text-to-speech service on our ILMU credit);
-// - /api/compare screenshots only the link (and official site) a check picked (not a free
-//   screenshot service on our Firecrawl credit).
-// Nothing is stored. Keyed from DEVICE_HASH_SALT; a purpose label per use keeps the uses apart.
+// /api/check signs what the result screen may send back, so the credit-spending endpoints
+// (/api/speak, /api/compare) only act on things this server produced. Nothing is stored; keyed from
+// DEVICE_HASH_SALT, with a purpose label per use.
 function mac(label: string, parts: string[]): Buffer | null {
   let salt: string;
   try {

@@ -17,8 +17,7 @@ export type Rule = {
 
 export const RULES: Rule[] = [
   {
-    // 40 (was 35, tuned 28 Nov): handing over a TAC is the core of account takeover, so a request
-    // for one plus a bank's name reaches Bahaya.
+    // Handing over a TAC is the core of account takeover: a request for one plus a bank's name reaches Bahaya.
     id: "otp_request",
     weight: 40,
     all: [
@@ -54,7 +53,7 @@ export const RULES: Rule[] = [
       /waran tangkap/i,
       /akan ditangkap/i,
       /pengubahan wang haram/i,
-      // Added 28 Nov: the fake court / summons call script.
+      // The fake court / summons call script.
       /saman (anda )?(tertunggak|belum dibayar)/i,
       /notis mahkamah|perintah mahkamah|kes (anda )?(akan )?dibicarakan/i,
       /\b(court (notice|summons|order|case)|outstanding (summons|fines?))\b/i,
@@ -106,7 +105,7 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // 25 (was 20, tuned 28 Nov): a job/prize offer alone ("RM300 sehari") should reach Berhati-hati.
+    // A job/prize offer alone ("RM300 sehari") should reach Berhati-hati.
     id: "prize_or_job",
     weight: 25,
     any: [
@@ -115,12 +114,12 @@ export const RULES: Rule[] = [
       /tahniah[^.\n]{0,40}(menang|terpilih|hadiah|layak)/i,
       /kerja sambilan|part[- ]time (job|kerja)/i,
       /rm\s?\d+[^.\n]{0,15}(sehari|setiap hari|per day|a day|daily)/i,
-      // Added 28 Nov: "task" jobs (like / review products for commission), usually moved to Telegram.
+      // "Task" jobs (like / review products for commission), usually moved to Telegram.
       /\b(tugas\w*|task\w*|review)\b[^.\n]{0,60}\b(komisen|commission)\b|\b(komisen|commission)\b[^.\n]{0,60}\b(tugas\w*|tasks?)\b/i,
       /\byou('ve| have)? won\b/i,
       /congratulations[^.\n]{0,40}(won|winner|selected)/i,
       /\b(like|subscribe|follow)\b[^.\n]{0,30}\b(dapat|dibayar|earn|paid)\b/i,
-      // 4 Dec (MCMC/Maybank festive alerts): "tebus voucher RM200", "duit raya percuma".
+      // Festive bait: "tebus voucher RM200", "duit raya percuma".
       /\b(tebus| redeem)\b[^.\n]{0,25}\b(voucher|baucar|kupon|coupon)\b|\b(voucher|baucar|kupon|coupon)\b[^.\n]{0,25}\brm\s?\d/i,
       /\b(duit|wang|cash)\s?(raya|cny|tahun baru|deepavali|Christmas)\b[^.\n]{0,25}\b(percuma|free|sebanyak|rm)/i,
     ],
@@ -131,15 +130,15 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // Added 28 Nov after the eval: investment scams had no rule at all.
+    // Investment scams.
     id: "investment_promise",
     weight: 25,
     any: [
       /\b(untung|keuntungan|pulangan|dividen|profit|returns?)\b[^.\n]{0,30}\d+(\.\d+)?\s?%[^.\n]{0,20}\b(sehari|seminggu|sebulan|setiap (hari|minggu|bulan)|a day|daily|a week|weekly|a month|monthly|per (day|week|month))\b/i,
       /\b\d+(\.\d+)?\s?%[^.\n]{0,20}\b(sehari|seminggu|sebulan|a day|a week|a month|per (day|week|month))\b[^.\n]{0,30}\b(dijamin|guaranteed)\b/i,
       /\b(pulangan|keuntungan|untung) (yang )?dijamin\b|\bguaranteed (returns?|profits?)\b/i,
-      // Added 4 Dec: "modal RM1000 jadi RM5000" and forex/trading-group pitches, which have no
-      // percentage or "dijamin" but promise a multiplication of money.
+      // "modal RM1000 jadi RM5000" and forex/trading-group pitches: no percentage or "dijamin", but a promised
+      // multiplication of money.
       /\b(modal|invest|labur|pelaburan|deposit)\b[^.\n]{0,15}rm\s?[\d,.]+\s?[^.\n]{0,20}\b(jadi|jadi\w*|menjadi|dapat|returns?|become)\b[^.\n]{0,20}rm\s?[\d,.]+/i,
       /\brm\s?[\d,.]+\b[^.\n]{0,25}\b(jadi|menjadi|become|turns? into)\b[^.\n]{0,25}\brm\s?[\d,.]+\b/i,
       /\b(forex|binary|trading|pasaran mata wang)\b[^.\n]{0,40}\b(untung|profit|dijamin|kumpulan|group|vip|kelas|class|signal)\b/i,
@@ -152,9 +151,8 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // Added 28 Nov: the "new number" family scam ("Mak, ni nombor baru adik. Boleh pinjam duit?")
-    // had no other signal and came back "Tiada tanda". Needs BOTH a new-number claim and a money
-    // request, so "ni nombor baru saya, save ya" doesn't match. Alone it gives Berhati-hati.
+    // The "new number" family scam ("Mak, ni nombor baru adik. Boleh pinjam duit?"). Needs BOTH a new-number
+    // claim and a money request, so "ni nombor baru saya, save ya" doesn't match. Alone it gives Berhati-hati.
     id: "new_number_money",
     weight: 30,
     all: [
@@ -168,7 +166,7 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // Added 28 Nov (eval: TNB / MCMC scams came back "Tiada tanda"): a threat to cut a service.
+    // A threat to cut a service (TNB / MCMC scams).
     id: "cutoff_threat",
     weight: 25,
     any: [
@@ -182,7 +180,7 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // Added 28 Nov: the "press 1 to speak to an officer" script of fake court / MCMC / bank calls.
+    // The "press 1 to speak to an officer" script of fake court / MCMC / bank calls.
     id: "press_key",
     weight: 15,
     any: [/\btekan (butang |nombor )?\d\b/i, /\bpress (button |key )?\d\b/i],
@@ -193,8 +191,8 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // Added 28 Nov: love scams. Needs an endearment, a money ask AND a typical story (stuck abroad,
-    // gift held at customs), so "Sayang, tolong bayar bil api" doesn't match.
+    // Love scams. Needs an endearment, a money ask AND a typical story (stuck abroad, gift held at customs),
+    // so "Sayang, tolong bayar bil api" doesn't match.
     id: "love_money",
     weight: 30,
     all: [
@@ -209,7 +207,7 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // Added 28 Nov: fake government aid (STR / Rahmah) claim forms. Needs a link that is NOT .gov.my.
+    // Fake government aid (STR / Rahmah) claim forms. Needs a link that is NOT .gov.my.
     id: "aid_claim_link",
     weight: 25,
     all: [
@@ -224,7 +222,7 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // Added 28 Nov: "easy loan, no CTOS check, pay the fee first". Real lenders take fees from the loan.
+    // "Easy loan, no CTOS check, pay the fee first". Real lenders take fees from the loan.
     id: "loan_upfront_fee",
     weight: 30,
     all: [
@@ -293,8 +291,8 @@ export const RULES: Rule[] = [
       en: "So you don't have time to think or ask anyone.",
     },
   },
-  // ——— Files, remote access and hard-to-trace payments (29 Nov). SemakDulu never opens files:
-  // it reads the file's name and what the message asks you to do with it.
+  // ——— Files, remote access and hard-to-trace payments. SemakDulu never opens files: it reads the file's
+  // name and what the message asks you to do with it.
   {
     // Nobody sends a real document as a Windows program. Includes the double-extension trick
     // ("Invois.pdf.exe"). Not ".com" or ".js", which appear in ordinary web addresses.
@@ -394,10 +392,9 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // Text aimed at an AI or at SemakDulu itself (security audit, 3 Dec). Real messages never talk to
-    // an AI, and in a screenshot this is how a scam would try to make the transcription leave it out.
-    // Deterministic, so it still counts when the AI half-obeys and the instruction leaks into the text.
-    // Not hard: a forwarded joke about AI shouldn't force Bahaya on its own.
+    // Text aimed at an AI or at SemakDulu itself. Real messages never talk to an AI, and in a screenshot this
+    // is how a scam would try to make the transcription leave it out. Deterministic, so it still counts when
+    // the AI half-obeys. Not hard: a forwarded joke about AI shouldn't force Bahaya on its own.
     id: "ai_instructions",
     weight: 40,
     any: [
@@ -414,9 +411,8 @@ export const RULES: Rule[] = [
       en: "Normal messages don't talk to AI. Scammers hide instructions like this so checking tools miss the warning signs.",
     },
   },
-  // ——— Added 4 Dec after a coverage review: family impersonation without a "new number" claim,
-  // the phone-hacked pretext, link-clicking instructions, chat-app contact switches,
-  // e-wallet/DuitNow payments, and "modal kecil jadi besar" investment pitches.
+  // ——— Family impersonation without a "new number" claim, the phone-hacked pretext, link-clicking
+  // instructions, chat-app contact switches, e-wallet payments and small-to-big investment pitches.
   {
     // Family/kinship sender asking for a money transfer. Weaker than new_number_money (which
     // proves the number changed) and needs an explicit request, so "Mak, saya dah hantar duit
@@ -499,9 +495,7 @@ export const RULES: Rule[] = [
       en: "Check the recipient carefully. Money sent to the wrong account is hard to get back.",
     },
   },
-  // ——— Added 4 Dec (evening) from current alerts (MCMC, Maybank, NSRC/PDRM, scam.my) and news
-  // coverage of real 2025–26 message wording. Sources checked, not crawled from social media
-  // (platforms block that); the wording below is as quoted in the alerts and reports.
+  // ——— From current scam alerts (MCMC, Maybank, NSRC/PDRM, scam.my); wording as quoted there.
   {
     // JPJ / transport-department "senarai hitam" SMS. `arrest_threat` covers court summons; this
     // covers the vehicle-licence flavour ("jpj-gov.online"). The link is named so it fires even
@@ -535,8 +529,8 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // The recovery scam: after being cheated once, a "wakil NSRC/polis/bank" offers to get the money
-    // back — for an upfront fee (Bukit Aman alert, Apr 2026).
+    // The recovery scam: after being cheated once, a "wakil NSRC/polis/bank" offers to get the money back
+    // for an upfront fee.
     id: "recovery_fee",
     weight: 30,
     all: [
@@ -550,8 +544,8 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // Mule-account recruitment (Utusan, Okt 2026): "pinjam/buka akaun bank untuk terima gaji" —
-    // the account becomes a laundering channel and the owner is the one arrested.
+    // Mule-account recruitment: "pinjam/buka akaun bank untuk terima gaji" — the account becomes a
+    // laundering channel and the owner is the one arrested.
     id: "rent_account",
     weight: 30,
     all: [
@@ -565,9 +559,9 @@ export const RULES: Rule[] = [
     },
   },
   {
-    // Fake card-transaction SMS (Maybank alert, Feb 2026): "card ending 4253 used at Google Pay…
-    // call this number if not you". Needs a transaction claim AND a contact/verify action so a
-    // genuine bank's "card used, call the number on your card" notice doesn't match.
+    // Fake card-transaction SMS: "card ending 4253 used at Google Pay… call this number if not you". Needs a
+    // transaction claim AND a contact/verify action so a genuine bank's "card used, call the number on your
+    // card" notice doesn't match.
     id: "fake_transaction",
     weight: 25,
     all: [

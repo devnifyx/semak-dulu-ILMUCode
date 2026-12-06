@@ -3,11 +3,9 @@ import { z } from "zod";
 import { chat } from "./ilmu";
 import { OCR_MODEL } from "./ocr";
 
-// "Bandingkan laman": ilmu-vision looks at the screenshot of the page a link opens
-// (lib/links/screenshot.ts) and says which brand it shows or copies, picked from our own list of
-// official_sites names, and whether it asks for a password, PIN or OTP. This is how a link whose
-// address and message never name a bank can still be matched to the bank's real site. Untrusted
-// model output: the brand must be one of our names, and nothing here decides the verdict.
+// "Bandingkan laman": ilmu-vision looks at the screenshot of a link's page and says which brand
+// it shows (picked from our own official_sites names) and whether it asks for a password, PIN or
+// OTP. Untrusted model output: the brand must be one of our names, and nothing here sets the verdict.
 const TIMEOUT_MS = 20_000;
 const MAX_TOKENS = 120;
 const USER_PROMPT = "Describe the web page screenshot as instructed.";

@@ -15,8 +15,7 @@ export const SPEAK_LIMITS = [
   { name: "m", limit: 6, windowSeconds: 60 },
   { name: "d", limit: 30, windowSeconds: 86_400 },
 ] as const;
-// Each IP's own share of the global vision budget, checked before it is spent: without it one client
-// could use all 100 vision calls in a day and switch screenshot checks off for everyone (audit, 3 Dec).
+// Each IP's own share of the vision budget, so one client can't use all 100 daily calls for everyone.
 export const VISION_LIMITS = [{ name: "d", limit: 20, windowSeconds: 86_400 }] as const;
 // "Bandingkan laman" (POST /api/compare): each one costs Firecrawl credit, so far fewer than checks.
 export const COMPARE_LIMITS = [
@@ -72,8 +71,7 @@ export async function consumeIlmuBudget(kind: keyof typeof ILMU_DAILY_BUDGET): P
   return count <= ILMU_DAILY_BUDGET[kind];
 }
 
-// Firecrawl's free plan gives 1,000 credits a month (one per screenshot). 80 a day leaves room for
-// a busy judging day while one bad day can't use up the month.
+// Firecrawl free plan: 1,000 credits a month. 80 a day leaves room for a busy day without using it all.
 export const SCREENSHOT_DAILY_BUDGET = 80;
 
 export async function consumeScreenshotBudget(): Promise<boolean> {

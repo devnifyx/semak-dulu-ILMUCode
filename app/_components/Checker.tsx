@@ -47,8 +47,7 @@ type Phase =
   | { kind: "idle" }
   | { kind: "number"; from: "welcome" | "idle" }
   | { kind: "checking"; image: boolean; qr?: boolean }
-  // text: the message that was checked (or the text read from a screenshot), kept only in this
-  // tab so a BM/EN switch can check it again in the new language.
+  // text: the checked message, kept only in this tab so a BM/EN switch can check it again.
   | { kind: "result"; result: CheckResponse; lang: Lang; text: string; qr?: boolean };
 type FieldProblem = "errEmpty" | "errTooLong";
 type ResultPhase = Extract<Phase, { kind: "result" }>;
@@ -67,8 +66,7 @@ function historyState(): HistoryState {
   const state: unknown = window.history.state;
   return state && typeof state === "object" && "semakdulu" in state ? (state as HistoryState) : null;
 }
-// A notice above the message box: optional bold title + body.
-// Only plain-text entries (not the step list or the count functions).
+// A notice above the message box: optional bold title + body (plain-text entries only).
 type TextKey = { [K in keyof Strings]: Strings[K] extends string ? K : never }[keyof Strings];
 type Notice = { title?: TextKey; body: TextKey };
 
@@ -87,8 +85,7 @@ const NOTICES = {
   shared: { title: "sharedTitle", body: "sharedBody" },
 } satisfies Record<string, Notice>;
 
-// Language choice is kept on this phone (FR-13). useSyncExternalStore keeps the server render
-// ("ms") and the stored choice consistent without a hydration mismatch.
+// Language choice is kept on this phone (FR-13); useSyncExternalStore avoids a hydration mismatch.
 function readLang(): Lang {
   try {
     return localStorage.getItem(LANG_KEY) === "en" ? "en" : "ms";
@@ -123,8 +120,7 @@ function deviceId(): string | undefined {
   }
 }
 
-// start: the screen for the address the page was opened at (app/page.tsx reads ?skrin=), so a
-// refresh stays on the same screen.
+// start: the screen for the opened address (app/page.tsx reads ?skrin=), so a refresh stays put.
 export function Checker({ start = "welcome" }: { start?: StartScreen }) {
   const lang = useSyncExternalStore(subscribeLang, readLang, () => "ms" as Lang);
   const developer = useSyncExternalStore(subscribeDeveloperDevice, isDeveloperDevice, () => false);
@@ -259,9 +255,8 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     textareaRef.current?.focus();
   }
 
-  // recheckOf: a language switch on the result screen. The same message is checked again in the
-  // new language (ILMU writes the explanation in one language only) and keeps the first check's
-  // ID, so feedback still attaches to the check that was logged.
+  // recheckOf: a BM/EN switch checks the same message again in the new language and keeps the first
+  // check's ID, so feedback still attaches to the check that was logged.
   async function submit(
     body: Record<string, unknown>,
     image: boolean,
@@ -286,8 +281,8 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
       if (res.ok) {
         const fresh = (await res.json()) as CheckResponse;
         const result = recheckOf ? { ...fresh, id: recheckOf.id } : fresh;
-        // A QR check may come back with the words ilmu-vision read around the code (extractedText),
-        // so the result marks those too.
+        // A QR check may return the words ilmu-vision read around the code (extractedText), so the
+        // result marks those too.
         const checked =
           typeof body.text === "string" && !(qr && result.extractedText) ? body.text : (result.extractedText ?? "");
         const shown: ResultPhase = { kind: "result", result, lang: checkLang, text: checked, qr };
@@ -319,8 +314,7 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     }
   }
 
-  // A result is in one language. Switching BM/EN on the result screen checks the same message
-  // again in the new language (FR-13).
+  // Switching BM/EN on the result screen rechecks the same message in the new language (FR-13).
   function recheck(shown: { result: CheckResponse; text: string; qr?: boolean }, newLang: Lang) {
     textSource.current = "paste";
     // The QR photo isn't sent again, so a stuck-on sticker it showed is carried over (raises only).
@@ -367,8 +361,7 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     setTimeout(() => document.getElementById("notis")?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
   }
 
-  // jsQR is large and only needed once a picture is picked, so it downloads then instead of slowing
-  // every page load. If the download fails (e.g. offline), carry on as if no QR code was found.
+  // jsQR is large, so it downloads only once a picture is picked. If that fails, carry on as if no QR was found.
   async function readQr(file: File): Promise<string | null> {
     try {
       const { readQrFromImage } = await import("./scanQr");
@@ -378,8 +371,8 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     }
   }
 
-  // Picking a screenshot starts the check straight away (one tap fewer for older users). A QR code
-  // inside it (e.g. a "scan to claim" picture) is read on the phone and its link checked too.
+  // Picking a screenshot starts the check at once; a QR code inside it is read on the phone and
+  // its link checked too.
   async function checkScreenshot(file: File | undefined) {
     if (fileRef.current) fileRef.current.value = ""; // allow choosing the same file again
     if (!file) return;
@@ -395,10 +388,9 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     }
   }
 
-  // "Imbas kod QR": read the code on the phone, then check what it holds. A link or text goes
-  // through the normal check, with the photo so ilmu-vision can read the words around the code
-  // and spot a stuck-on sticker; a payment or Wi-Fi code gets advice instead, since there is no
-  // message or link to check.
+  // "Imbas kod QR": read the code on the phone, then check what it holds. Links and text get the normal
+  // check (with the photo, so ilmu-vision can read around the code and spot a sticker); payment and
+  // Wi-Fi codes get advice only.
   async function checkQr(file: File | undefined) {
     if (qrRef.current) qrRef.current.value = "";
     if (!file) return;
@@ -436,8 +428,7 @@ export function Checker({ start = "welcome" }: { start?: StartScreen }) {
     window.scrollTo(0, 0);
   }
 
-  // "Kembali": the browser's own Back when the previous entry is ours (keeps history tidy),
-  // otherwise (e.g. opened straight at this address) go to `to` in place.
+  // "Kembali": the browser's Back when the previous entry is ours, else go to `to` in place.
   function goBack(to: "welcome" | "idle") {
     if (historyState()) {
       window.history.back();

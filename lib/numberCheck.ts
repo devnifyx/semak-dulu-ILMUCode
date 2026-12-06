@@ -1,7 +1,6 @@
-// The "check a number" button: PDRM's police check page for reported bank accounts and phone
-// numbers (Semak Mule; URL confirmed 29 Nov, PLAN §13 #14). It has a typed picture code and no API,
-// so the app only copies the number and opens the page. The UI calls it "the police check page".
-// Pure, so the result screen and the home screen share it and it's unit-tested.
+// "Check a number": PDRM's police check page (Semak Mule) has a typed picture code and no API, so
+// the app only copies the number and opens the page. Pure, so the result screen and home screen
+// share it.
 export const POLICE_CHECK_URL = "https://semakmule.rmp.gov.my/";
 
 export type NumberKind = "phone" | "account";

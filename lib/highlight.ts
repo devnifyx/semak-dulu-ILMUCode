@@ -1,6 +1,5 @@
-// Splits the user's message into plain and marked parts for the result screen ("which words are
-// the warning signs"). Pure and string-only: the message is rendered as text, never as HTML, and
-// links in it stay non-clickable (AGENTS.md rule 6).
+// Splits the message into plain and marked parts, as text only: never HTML, links stay
+// non-clickable (AGENTS.md rule 6).
 
 export type Segment = { text: string; marked: boolean };
 

@@ -4,10 +4,9 @@ import { compareLink, realCompareDeps } from "@/lib/links/compare";
 import { checkRateLimit, consumeIlmuBudget, consumeScreenshotBudget } from "@/lib/ratelimit";
 import { verifyCompare } from "@/lib/signedToken";
 
-// POST /api/compare (docs/API.md): "Bandingkan laman". Pictures of the page a suspicious link opens
-// and of the brand's real website (Firecrawl), plus which brand ilmu-vision sees on the page.
-// Only the link and site a check signed are accepted, so this isn't a free screenshot service.
-// Nothing is stored or logged; the pictures go straight back to the phone.
+// POST /api/compare (docs/API.md): "Bandingkan laman". Pictures of a suspicious link's page and the
+// brand's real website (Firecrawl), plus the brand ilmu-vision sees. Only the link and site a check
+// signed are accepted, so this isn't a free screenshot service. Nothing is stored or logged.
 
 // Two screenshots (~6 s each, one usually cached) and a vision call: well past the default.
 export const maxDuration = 60;

@@ -76,8 +76,7 @@ export const LINK_SIGNALS: LinkSignal[] = [
     chip: { ms: "Bukan laman rasmi", en: "Not the official site" },
   },
   {
-    // 4 Dec: the message says "Maybank" but no link in it goes to a Maybank domain. Catches
-    // phish whose link address carries no brand word at all.
+    // The message names a bank but no link goes to that bank's domains.
     id: "brand_mismatch",
     weight: 25,
     title: { ms: "Pautan bukan laman organisasi yang disebut", en: "The link isn't the organisation named" },

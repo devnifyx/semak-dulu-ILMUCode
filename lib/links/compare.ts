@@ -8,14 +8,13 @@ import { type Screenshot, takeScreenshot } from "./screenshot";
 import { isAllowedTarget } from "./ssrf-guard";
 import { toUrl } from "./unshorten";
 
-// "Bandingkan laman" (POST /api/compare, docs/API.md): after a check, the result screen shows a
-// picture of the page a suspicious link opens next to the brand's real website, with the two
-// addresses side by side. The verdict is already on screen and never changes here (AGENTS.md rule 4):
-// this only shows what the page looks like, which brand it copies and whether it asks for a password.
+// "Bandingkan laman" (POST /api/compare, docs/API.md): a picture of the page a suspicious link
+// opens next to the brand's real website, with both addresses. The verdict never changes here
+// (AGENTS.md rule 4).
 
-// The link a check offers to compare: the first one with a warning sign of its own (a shortener
-// alone isn't one), and only when the verdict isn't "tiada tanda". One link per check keeps the
-// Firecrawl credit predictable. site: the official domain the check matched, or "".
+// The link to compare: the first with a warning sign of its own (a shortener alone doesn't count),
+// never for "tiada tanda". One link per check keeps the Firecrawl credit predictable. site: the
+// matched official domain, or "".
 export function pickCompareLink(response: Pick<CheckResponse, "verdict" | "links">): { url: string; site: string } | null {
   if (response.verdict === "tiada_tanda") return null;
   for (const link of response.links) {
@@ -26,9 +25,8 @@ export function pickCompareLink(response: Pick<CheckResponse, "verdict" | "links
   return null;
 }
 
-// The page as a link-tapper sees it, minus what's after ? and #: scam links often carry an ID for
-// each person they were sent to, and opening it could tell the scammer this number is live.
-// Private and local addresses are refused (nothing there for anyone to see). Never stored or logged.
+// Drops ?query and #fragment: scam links carry a per-victim ID, and opening one could tell the
+// scammer this number is live. Private and local addresses are refused. Never stored or logged.
 export function withoutTracking(raw: string): string | null {
   let url: URL;
   try {
@@ -52,7 +50,7 @@ export type CompareDeps = {
 
 export async function compareLink(url: string, site: string, deps: CompareDeps): Promise<CompareResult> {
   const host = new URL(url).hostname.replace(/^www\./, "");
-  // The official picture is usually cached, so it is started at once, beside the slow one.
+  // Started at once, beside the slow page screenshot.
   const officialFromCheck = site ? deps.officialShot(site) : null;
   const [shot, brandList] = await Promise.all([deps.screenshot(url), deps.brands()]);
   const brands = brandList ?? [];
@@ -86,7 +84,7 @@ export async function compareLink(url: string, site: string, deps: CompareDeps):
   };
 }
 
-// Official home pages change rarely: one picture a day each, shared by every check (not user data).
+// Official home pages change rarely: one picture a day each, shared by every check.
 const OFFICIAL_TTL_SECONDS = 86_400;
 
 export async function cachedOfficialShot(

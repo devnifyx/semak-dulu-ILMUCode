@@ -7,10 +7,9 @@ import type { Lang, Verdict } from "@/lib/types";
 import { ChevronDownIcon, CircleAlertIcon, InfoIcon, TriangleAlertIcon } from "../_components/icons";
 import styles from "./statistik.module.css";
 
-// Stacked columns, one per day (dataviz skill): 2px surface gaps, rounded data-ends, value on the
-// cap, legend with icon + word, a readout line for the chosen day, and a table view. No library.
-// The readout sits above the scrolling plot instead of a pop-up: the plot scrolls sideways on
-// phones (up to 21 days), and a scroll box clips anything that pops out of it.
+// Stacked columns per day: 2px gaps, rounded ends, value on the cap, legend with icon + word, a readout
+// for the chosen day and a table view. No library. The readout sits above the plot, not in a pop-up,
+// because the plot scrolls sideways on phones and would clip it.
 const ORDER: Verdict[] = ["tiada_tanda", "berhati_hati", "bahaya"]; // bottom → top
 const SEGMENT_CLASS: Record<Verdict, string> = {
   bahaya: styles.segBahaya,

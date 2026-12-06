@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Route-level request rules for POST /api/check and POST /api/feedback (docs/API.md, audit #5).
-// The limiter, ILMU (explain + OCR), link services and Supabase are all mocked.
+// Route-level request rules for POST /api/check and POST /api/feedback (docs/API.md).
+// The limiter, ILMU, link services and Supabase are all mocked.
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
   consumeIlmuBudget: vi.fn(),

@@ -3,11 +3,10 @@ import { z } from "zod";
 import { chat } from "./ilmu";
 import { OCR_MODEL } from "./ocr";
 
-// "Imbas kod QR": ilmu-vision looks at the photo around the QR code, not the code itself (the phone
-// already read that). It returns the words printed near the code ("Imbas untuk tuntut RM500",
-// "Bayar parkir") so the rules see them, and whether the code looks like a sticker stuck on top
-// of a surface or another code, a common QR scam trick. Both are untrusted model output: the text
-// is treated like a message, and a sticker can only raise the verdict (lib/pipeline.ts).
+// "Imbas kod QR": ilmu-vision looks at the photo around the code and returns the words printed near
+// it (so the rules see them) and whether it looks like a sticker stuck over another code. Both are
+// untrusted model output: the text is treated like a message, and a sticker can only raise the
+// verdict (lib/pipeline.ts).
 const TIMEOUT_MS = 20_000;
 const MAX_TOKENS = 400;
 const MAX_TEXT = 600;
@@ -33,7 +32,7 @@ export function parseQrPhoto(content: string): QrPhoto | null {
   try {
     const parsed = Output.safeParse(JSON.parse(unfenced));
     if (!parsed.success) return null;
-    // Drop an echo of our own instructions (seen with ilmu-vision on empty pictures, 28 Nov).
+    // Drop an echo of our own instructions (ilmu-vision does this on empty pictures).
     const text = parsed.data.text.trim();
     const echo = text.toLowerCase() === USER_PROMPT.toLowerCase();
     return { text: echo ? "" : text.slice(0, MAX_TEXT), sticker: parsed.data.sticker };

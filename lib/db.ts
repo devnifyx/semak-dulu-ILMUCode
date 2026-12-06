@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { env } from "./env";
 import type { Lang, Source, Verdict } from "./types";
 
-// Supabase via its REST API (PostgREST) with the service role key; RLS is on with no public
-// policies (docs/DATABASE.md). No message content is ever written (SECURITY.md §3.1).
+// Supabase REST (PostgREST) with the service-role key; RLS on, no public policies (docs/DATABASE.md).
+// No message content is ever written (SECURITY.md §3.1).
 
 export type CheckRow = {
   id: string;
@@ -108,8 +108,7 @@ export async function fetchStatsRows(
 // The official_sites table (migration 0002): raw rows, validated by lib/links/official-sites.ts.
 export async function fetchOfficialSiteRows(): Promise<unknown[] | "not_configured" | "error"> {
   try {
-    // Longer than the 3 s for logging: it runs once per 10 minutes, and a slow first connection
-    // (a new server, a sleepy free-tier database) shouldn't switch the lookalike check off.
+    // Longer timeout than logging: this runs once per 10 minutes.
     const res = await supabase("official_sites?select=name,keywords,domains&limit=1000", { method: "GET" }, 8_000);
     if (!res) return "not_configured";
     if (!res.ok) {

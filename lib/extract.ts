@@ -20,8 +20,7 @@ const BARE_DOMAIN =
 // Malaysian mobile (01x) and landline (03–09) numbers, with optional +60 / 60.
 const PHONE = /(?<![\d+])(?:\+?60[\s-]?|0)(?:1\d[\s-]?\d{3,4}[\s-]?\d{4}|[3-9][\s-]?\d{3,4}[\s-]?\d{4})(?!\d)/g;
 
-// MyKad YYMMDD-PB-####, with or without dashes/spaces. Undashed 12-digit runs count as an IC when
-// they start with a valid date; IC beats "account" so it is masked fully (SECURITY.md §3.2).
+// MyKad YYMMDD-PB-####. A 12-digit run starting with a valid date counts as an IC, so it is masked fully.
 const IC = /(?<![\d-])\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[- ]?\d{2}[- ]?\d{4}(?![\d-])/g;
 
 // 10–16 digits, optionally grouped by spaces or dashes.

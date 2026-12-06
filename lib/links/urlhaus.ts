@@ -10,8 +10,7 @@ import { cacheGet, cacheSet } from "../redis";
 // Returns the subset of URLs that URLhaus lists, or null when there's no key or every lookup failed.
 const ENDPOINT = "https://urlhaus-api.abuse.ch/v1/url/";
 const TIMEOUT_MS = 3_000;
-// Listed for 1 h; "not listed" for only 15 min, like VirusTotal (lib/links/reputation.ts), so an
-// early clean answer doesn't hide a link URLhaus lists soon after.
+// Listed: 1 h; not listed: 15 min (like VirusTotal), so an early clean answer doesn't hide a later listing.
 const LISTED_SECONDS = 60 * 60;
 const NOT_LISTED_SECONDS = 15 * 60;
 

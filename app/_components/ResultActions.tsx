@@ -11,10 +11,8 @@ type Texts = (typeof UI)[Lang];
 
 type Phase = "idle" | "loading" | "playing";
 
-// Reads the result aloud. First choice: the ILMU voice (ilmu-tts-v2.1, a real Malay voice on every
-// phone) via /api/speak, which only accepts text /api/check signed. Fallback: the phone's own voice
-// (Malay, else Indonesian), used when the ILMU voice isn't set up, the daily budget is used up, or
-// ILMU fails. The button is hidden only when neither is possible.
+// Reads the result aloud: the ILMU voice via /api/speak (only text /api/check signed), else the
+// phone's own voice (Malay, else Indonesian). Hidden only when neither is possible.
 export function ListenButton({ result, lang, t }: { result: CheckResponse; lang: Lang; t: Texts }) {
   const [phoneVoice, setPhoneVoice] = useState<SpeechSynthesisVoice | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");

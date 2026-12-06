@@ -22,8 +22,7 @@ export type CheckResponse = {
   aiUsed: boolean;
   // Lets the read-aloud button ask /api/speak for the ILMU voice; absent when that isn't set up.
   speechToken?: string;
-  // The link the result screen compares with the brand's real site (POST /api/compare), signed so
-  // only this link is screenshotted. Absent for "tiada tanda", with no flagged link, or when off.
+  // The link to compare with the brand's real site (POST /api/compare), signed. Absent for "tiada tanda", no flagged link, or when off.
   compare?: { url: string; site: string; token: string };
 };
 

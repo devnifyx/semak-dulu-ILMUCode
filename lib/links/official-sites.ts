@@ -8,9 +8,8 @@ import type { Brand } from "./local";
 // is simply skipped: the other link checks still run (ARCHITECTURE.md §4).
 
 const FRESH_MS = 10 * 60_000; // edits in the table show up within 10 minutes
-// After a failed read: with no list yet, try again soon (5 s, then 10, 20, 40, at most 60), so one
-// slow first connection doesn't switch the lookalike check off for a minute. With a list, keep it
-// and retry after a minute. The back-off stops a database that's down from slowing every check.
+// After a failed read: with no list yet, retry soon (5 s, doubling to 60 s); with a list, keep it
+// and retry after a minute. The back-off stops a down database from slowing every check.
 const FIRST_RETRY_MS = 5_000;
 const MAX_RETRY_MS = 60_000;
 

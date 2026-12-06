@@ -70,7 +70,7 @@ describe("redact", () => {
     expect(out).toContain("1122 XXXX 5566");
   });
 
-  // Second pass (audit, 4 Dec): groupings extract's tighter patterns don't cover are masked anyway.
+  // Second pass: groupings extract's tighter patterns don't cover are masked anyway.
   it("masks numbers in groupings extract misses", () => {
     const oddPhone = redact("Telefon anak saya 01 1234 5678, hubungi ye.", extract("Telefon anak saya 01 1234 5678, hubungi ye."));
     expect(oddPhone).toContain("01 1XXX XX78");

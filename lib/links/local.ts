@@ -25,9 +25,8 @@ function mentions(text: string, keyword: string): boolean {
   return text.split(/[^a-z]+/).includes(keyword);
 }
 
-// Scammers swap letters for look-alike numbers or letter pairs: "rnaybank", "m4ybank", "cimbc1icks".
-// Undo the common swaps so the brand keywords still match. "1" can stand for l or i, so try both.
-// Short keywords still need a whole word, so joining words can't create them.
+// Scammers swap letters for look-alikes ("rnaybank", "m4ybank"): undo the common swaps so brand
+// keywords still match. "1" can be l or i, so try both. Short keywords still need a whole word.
 function spellings(text: string): string[] {
   const swapped = text
     .replace(/0/g, "o")
@@ -60,11 +59,8 @@ export function lookalikeBrand(hostname: string, brands: readonly Brand[]): Bran
   return null;
 }
 
-// The message names a bank/agency but a link in it isn't on that brand's official domains
-// (4 Dec). Unlike `brand_lookalike` (which only looks at the link's own address), this catches
-// "Maybank: sahkan di hadiah-anda.site" — no brand word in the link itself, yet the text and the
-// link disagree. Needs the whole message (rules already ran on it) and every link, so it is
-// applied to the link list, not per-link. Official hosts never match.
+// The message names a bank/agency but no link in it is on that brand's official domains. Unlike
+// brand_lookalike (the link's own address), this catches a link with no brand word in it.
 export function brandMismatches(text: string, urls: URL[], brands: readonly Brand[]): Brand[] {
   const hostnames = [...new Set(urls.map((u) => u.hostname.toLowerCase()))];
   const flagged: Brand[] = [];

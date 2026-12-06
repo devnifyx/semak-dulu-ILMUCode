@@ -1,6 +1,6 @@
-// "Developer device": the developer opens /?pembangun=1 once on each of their own phones and
-// laptops, and checks from that device are then not logged, so /statistik counts only real use.
-// /?pembangun=0 turns it off. Kept in this browser only (localStorage), like the language choice.
+// "Developer device": opening /?pembangun=1 on the developer's own phones and laptops stops their
+// checks being logged, so /statistik counts only real use. /?pembangun=0 turns it off. Kept in this
+// browser only (localStorage).
 const KEY = "semakdulu.developer";
 const EVENT = "semakdulu-developer";
 // What ?pembangun just did on this page load (for a one-line confirmation); null if nothing.

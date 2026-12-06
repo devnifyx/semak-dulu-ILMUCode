@@ -1,10 +1,8 @@
-// Copying a number before the police page opens in a new tab. The async clipboard API alone wasn't
-// enough: it reported success, but the number wasn't there to paste once the new tab took focus
-// (3 Dec), and Safari may block a tab opened after an await. So callers copy synchronously first,
-// through a hidden text box (the old execCommand way, still in every browser), and use the
-// clipboard API only when that fails:
+// Copy a number synchronously before the police page opens: the async clipboard API alone reported
+// success, but the number wasn't there to paste once the new tab took focus, and Safari may block a
+// tab opened after an await. So copy through a hidden text box first, and use the clipboard API only
+// when that fails:
 //   const copied = copySync(text) || (await copyAsync(text));
-// When the sync copy works there's no await, so the tab still opens straight from the tap.
 
 export function copySync(text: string): boolean {
   const box = document.createElement("textarea");

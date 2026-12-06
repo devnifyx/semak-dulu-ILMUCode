@@ -35,10 +35,8 @@ export function reasonsFor(hits: RuleHit[], lang: Lang): Reason[] {
 const MAX_PHRASES = 12;
 const MAX_PHRASE_LENGTH = 80;
 
-// The words in the message that made each rule fire, so the result can mark them in the user's
-// own message. For `all` rules only the first pattern counts (the topic, e.g. "TAC"), not the
-// common verbs the later patterns look for ("beri", "send"). Returned to this user only; never
-// logged or stored (SECURITY.md §3.1).
+// The words that made each rule fire, so the result can mark them. For `all` rules only the first
+// pattern (the topic) counts. Returned to this user only; never logged or stored (SECURITY.md §3.1).
 export function matchedPhrases(text: string, hits: RuleHit[]): string[] {
   const flat = text.replace(/\s+/g, " ");
   const phrases: string[] = [];

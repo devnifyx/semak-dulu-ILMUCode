@@ -163,9 +163,8 @@ export async function POST(request: Request) {
     if (text.length > MAX_TEXT) return error(413, "payload_too_large", "payload_too_large", lang);
     if (source === "qr") {
       if (parsed.data.qrSticker) qrPhoto = { sticker: true };
-      // The QR's photo: ilmu-vision reads the words around the code and looks for a stuck-on
-      // sticker (lib/llm/qrPhoto.ts). Never stored. A bad photo, a spent budget or a vision
-      // failure doesn't block the check: the QR's own content is checked without it.
+      // The QR's photo: ilmu-vision reads the words around the code and looks for a stuck-on sticker.
+      // Never stored; if it fails, the QR's own content is still checked.
       const image = parsed.data.image === undefined ? null : checkImageDataUrl(parsed.data.image);
       if (image?.ok && (await visionAllowed(ip))) {
         const photo = await readQrPhoto(image.dataUrl);

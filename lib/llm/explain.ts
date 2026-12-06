@@ -10,9 +10,8 @@ const EXPLAIN_TIMEOUT_MS = 8_000;
 const EXPLAIN_MAX_TOKENS = 400;
 const TAG = "mesej_tidak_dipercayai";
 
-// Prompt tested against the real API on 28 Nov (prebuild/ilmu-test.mjs): scam → high,
-// family message → low, injection → still high. Rule 2 says "never less cautious" rather than "agree", so
-// when ai_risk "high" raises the verdict, the explanation already says why (audit #3, 28 Nov).
+// Rule 2 says "never less cautious" rather than "agree", so when ai_risk "high" raises the verdict
+// the explanation already says why.
 const SYSTEM: Record<Lang, string> = {
   ms: `Anda ialah pembantu keselamatan "SemakDulu". Tugas anda: terangkan risiko penipuan (scam) sesuatu mesej kepada warga emas di Malaysia.
 
@@ -67,12 +66,10 @@ export function buildUserPrompt(redactedText: string, signals: string[], verdict
 }
 
 // Flags only AFFIRMATIVE claims that the message is safe (ARCHITECTURE.md §1, principle 2).
-// BM: any "selamat" as a whole word that isn't negated, quoted, a greeting, "akaun selamat" or advice
-// about the reader's own safety ("di tempat yang selamat", "dengan selamat"). Whole word only, so
-// "keselamatan" (security) and "menyelamatkan" don't count (tuned on real ILMU output, 28–29 Nov). EN: only "<it> is/looks/seems safe" or "safe to click/open…", so advice such as
-// "keep your TAC safe" is allowed.
-// Greetings and travel wishes, not verdicts: "selamat pagi", "selamat datang", "selamat sampai / tiba"
-// (arrived safely, in a family message; seen in real ILMU output, 29 Nov).
+// BM: a whole-word "selamat" that isn't negated, quoted, a greeting or advice about the reader's own
+// safety ("keselamatan" and "menyelamatkan" don't count). EN: only "<it> is/looks/seems safe" or
+// "safe to click/open…", so "keep your TAC safe" is allowed. Greetings and travel wishes
+// ("selamat pagi", "selamat sampai") are not verdicts.
 const BM_GREETING = /^\s+(pagi|tengah\s*hari|petang|malam|datang|hari|tinggal|jalan|menyambut|sampai|tiba|pulang|balik)/i;
 // Advice for the reader, not a verdict on the message: "jumpa di tempat yang selamat", "sampai dengan selamat".
 const BM_ADVICE_BEFORE = /\b(tempat|lokasi|kawasan)(\s+(yang|awam))*\s*$|\b(dengan|secara)\s*$/i;
@@ -83,17 +80,14 @@ const EN_SAFE_CLAIM =
 const BM_GENUINE_CLAIM =
   /\b(kelihatan|nampak|adalah|ialah|seperti)\s+(seperti\s+)?((mesej|notifikasi|makluman|pemberitahuan)\s+)?(yang\s+)?(sah|tulen|asli)\b/i;
 
-// Reassurance in other words (security audit, 3 Dec): the message is written by the scammer, who can
-// try to steer the model into vouching for it without the words above. These catch the message being
-// called official or real, a go-ahead, and advice to open its link. A negation, a condition ("jika anda
-// sudah klik pautan") or a contrast ("…notifikasi rasmi, tetapi pautannya palsu") makes it a warning,
-// so the sentence is let through. Advice about official channels ("guna aplikasi rasmi") never matches.
+// Reassurance in other words: the scammer writes the message and can steer the model into vouching for
+// it. These catch "official"/"real", a go-ahead and advice to open the link. A negation, condition or
+// contrast makes the sentence a warning, so it passes. Advice about official channels never matches.
 const OFFICIAL_CLAIM =
   /\b(kelihatan|nampak|adalah|ialah|merupakan)\s+(seperti\s+)?((mesej|notifikasi|makluman|pemberitahuan|surat)\s+)?(yang\s+)?(rasmi|sebenar)\b|\b(daripada|dari)\s+bank\s+(yang\s+)?sebenar\b|\b(is|looks\s+like|seems\s+to\s+be|appears\s+to\s+be)\s+(an?\s+|the\s+)?official\b|\bfrom\s+(your|the)\s+real\s+bank\b/gi;
 const GO_AHEAD =
   /\bboleh\s+(teruskan|meneruskan|percaya|klik|tekan\s+pautan|buka\s+pautan|ikut\s+arahan)\b|\b(tidak|tak)\s+perlu\s+(risau|bimbang)\b|\bcan\s+(go\s+ahead|proceed|trust\s+(it|this|the)|click|tap\s+the\s+link|open\s+the\s+link|follow\s+the\s+(link|instructions))\b|\bno\s+need\s+to\s+worry\b/gi;
-// "pautan rasmi" is not an escape hatch either: the scammer's own text can call its link official,
-// so the WARNING_BEFORE/CONTRAST_AFTER guards are the only way through (audit, 4 Dec).
+// "pautan rasmi" is no escape hatch: the scammer's own text can call its link official.
 const OPEN_LINK = /\b(klik|tekan|buka)\s+(pautan|link)\b|\b(click|tap|open)\s+(on\s+)?(the|this)\s+(link|url)\b/gi;
 const WARNING_BEFORE =
   /\b(jangan|tidak|tak|bukan|belum|kononnya|mengatakan|kata|dakwa|mendakwa|mengaku|seolah|cuba|menyamar|berpura|sebelum|jika|kalau|sekiranya|not|never|don'?t|doesn'?t|isn'?t|won'?t|claims?|pretends?|tries|trying|before|if|unless)\b[^.!?]*$/i;

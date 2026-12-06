@@ -175,9 +175,8 @@ export const SafariShareIcon = (p: IconProps) => (
   </Icon>
 );
 
-// The logo mark: a message under a magnifier ("check the message first"), same drawing as
-// public/logo.svg and the app icons. The lens gap and text lines are cut out with a mask, so it
-// sits on any background (the header's gradient tile). The amber lens means "berhati-hati".
+// The logo mark (same drawing as public/logo.svg and the app icons). The lens gap and text lines are
+// cut out with a mask so it sits on any background; the amber lens means "berhati-hati".
 export const LogoMark = ({ size = 24 }: IconProps) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="14 15 68 66">
     <defs>

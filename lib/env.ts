@@ -1,9 +1,8 @@
 import "server-only";
 import { z } from "zod";
 
-// Each service's settings are validated the first time that service is used, so the app
-// still builds and runs before every account exists, and a missing key fails loudly then.
-// Error messages name the variables only; values are never printed (SECURITY.md §4).
+// Each service is validated on first use, so the app builds before every account exists.
+// Errors name variables only, never values (SECURITY.md §4).
 const schemas = {
   ilmu: z.object({
     ILMU_API_KEY: z.string().startsWith("sk-"),

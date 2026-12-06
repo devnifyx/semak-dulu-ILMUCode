@@ -18,10 +18,8 @@ export function redact(text: string, found: Extracted): string {
   for (const phone of found.phones) out = out.split(phone).join(maskDigits(phone, 3, 2));
   for (const account of found.accounts) out = out.replace(digitsPattern(account), (m) => maskDigits(m, 4, 4));
 
-  // Second pass (audit, 4 Dec): a number in a grouping extract's tighter patterns don't cover
-  // ("01 1234 5678", an IC written with slashes) must not leave the server either. Masking is
-  // same-length, so spans don't shift. URL tokens are skipped — a link's digits aren't personal
-  // data and the link checks need the real text.
+  // Second pass: masks digit runs the tighter patterns miss ("01 1234 5678", an IC with slashes).
+  // Same-length, and URL tokens are skipped (their digits aren't personal and link checks need them).
   out = out.replace(LEFTOVER_RUN, (run, offset: number) =>
     URL_TOKEN.test(tokenAround(out, offset, run.length)) ? run : maskLeftover(run),
   );
