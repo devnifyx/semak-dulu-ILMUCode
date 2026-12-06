@@ -1,6 +1,6 @@
 import Link from "next/link";
 import styles from "./Brand.module.css";
-import { ShieldSearchIcon } from "./icons";
+import { LogoMark } from "./icons";
 
 // The SemakDulu logo + name in page headers. Always leads home: a link when `href` is given
 // (e.g. on /statistik), a button when `onClick` is given (the check screens, which are one page).
@@ -8,7 +8,7 @@ export function Brand({ href, onClick, label }: { href?: string; onClick?: () =>
   const content = (
     <>
       <span className={styles.logo}>
-        <ShieldSearchIcon size={26} />
+        <LogoMark size={30} />
       </span>
       SemakDulu
     </>

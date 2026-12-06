@@ -175,13 +175,27 @@ export const SafariShareIcon = (p: IconProps) => (
   </Icon>
 );
 
-// The logo mark: a shield with a magnifier ("check, and stay protected").
-export const ShieldSearchIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-    <circle cx="11.5" cy="11.5" r="3" />
-    <path d="m15.5 15.5-1.8-1.8" />
-  </Icon>
+// The logo mark: a message under a magnifier ("check the message first"), same drawing as
+// public/logo.svg and the app icons. The lens gap and text lines are cut out with a mask, so it
+// sits on any background (the header's gradient tile). The amber lens means "berhati-hati".
+export const LogoMark = ({ size = 24 }: IconProps) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="14 15 68 66">
+    <defs>
+      <mask id="logo-cut">
+        <rect width="96" height="96" fill="#fff" />
+        <circle cx="63" cy="60" r="17" fill="#000" />
+        <rect x="27" y="29" width="34" height="6" rx="3" fill="#000" />
+        <rect x="27" y="42" width="20" height="6" rx="3" fill="#000" />
+      </mask>
+    </defs>
+    <path
+      mask="url(#logo-cut)"
+      fill="#fff"
+      d="M28 18h36a12 12 0 0 1 12 12v18a12 12 0 0 1-12 12H40l-14 11v-11.6A12 12 0 0 1 16 48V30a12 12 0 0 1 12-12z"
+    />
+    <circle cx="63" cy="60" r="11" fill="#e8a317" stroke="#fff" strokeWidth={6} />
+    <path d="m71.5 68.5 8 8" stroke="#fff" strokeWidth={7} strokeLinecap="round" />
+  </svg>
 );
 
 export const ShieldXIcon = (p: IconProps) => (
