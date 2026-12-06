@@ -2,7 +2,7 @@ import "server-only";
 import { chat } from "./ilmu";
 
 // Screenshot → text with ilmu-vision-v1.3. The transcription is untrusted text like any pasted
-// message (SECURITY.md §6.2).
+// message (docs/SECURITY.md §6.2).
 export const OCR_MODEL = "ilmu-vision-v1.3";
 const OCR_TIMEOUT_MS = 20_000;
 const OCR_MAX_TOKENS = 1_200;

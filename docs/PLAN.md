@@ -1,7 +1,7 @@
 # SemakDulu: Project Plan
 
 > **ILMUcode: Jom Bina Hackathon** (YTL AI Labs) · hackathon.ilmu.ai/competitions/2
-> Technical design: [ARCHITECTURE.md](ARCHITECTURE.md) · All docs: [README.md](README.md#documentation-map)
+> Technical design: [ARCHITECTURE.md](ARCHITECTURE.md) · All docs: [README.md](../README.md#documentation-map)
 > Status: **Phase 0: Prepare** (in progress) · Last updated: 28 Nov 2026
 
 ---

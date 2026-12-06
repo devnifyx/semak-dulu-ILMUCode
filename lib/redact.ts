@@ -1,6 +1,6 @@
 import type { Extracted } from "./extract";
 
-// Masks personal numbers before text leaves our server (SECURITY.md §3.2).
+// Masks personal numbers before text leaves our server (docs/SECURITY.md §3.2).
 // IC numbers are masked fully; phone and account numbers keep a few edge digits for context.
 
 function maskDigits(value: string, keepStart: number, keepEnd: number, mask = "X"): string {

@@ -1,5 +1,5 @@
 // Finds the pieces of a message that rules, link checks and redaction need.
-// Runs on the original text, in memory, on the server (SECURITY.md §3.2).
+// Runs on the original text, in memory, on the server (docs/SECURITY.md §3.2).
 
 export type Extracted = {
   urls: string[];

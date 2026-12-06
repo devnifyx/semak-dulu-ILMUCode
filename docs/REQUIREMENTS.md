@@ -1,6 +1,6 @@
 # SemakDulu: Requirements
 
-> Scope and priorities come from [PLAN.md §3](../PLAN.md#3-scope-moscow); design details from [ARCHITECTURE.md](../ARCHITECTURE.md). This document gives each requirement an ID and testable acceptance criteria. Numeric targets live in [PLAN.md §2](../PLAN.md#2-goals-and-success-metrics) and are referenced, not repeated.
+> Scope and priorities come from [PLAN.md §3](PLAN.md#3-scope-moscow); design details from [ARCHITECTURE.md](ARCHITECTURE.md). This document gives each requirement an ID and testable acceptance criteria. Numeric targets live in [PLAN.md §2](PLAN.md#2-goals-and-success-metrics) and are referenced, not repeated.
 
 ---
 
@@ -48,7 +48,7 @@ Priority follows PLAN §3: **M** = Must, **S** = Should, **C** = Could.
 | **FR-01** | **Text check.** The user pastes message text (≤ 5,000 chars) and taps **SEMAK** to get a result. | Pasting any test-set scam on the live URL returns a result card. Empty input shows a BM prompt instead of calling the API. Input over 5,000 chars is rejected with a BM message. |
 | **FR-02** | **Verdict display.** Three verdicts: `bahaya` (Bahaya), `berhati_hati` (Berhati-hati), `tiada_tanda` (Tiada tanda bahaya dijumpai), shown with colour **and** icon **and** word, plus 2–4 sentences of explanation and tips. | No screen or explanation claims a message is "selamat"/safe. Every result shows the footer "if unsure, call the bank using the number on your card / NSRC 997". |
 | **FR-03** | **Rules engine.** Data-driven red-flag rules (BM/EN) as listed in ARCHITECTURE §5. Each triggered rule appears as a reason. | Every rule has unit tests (match and non-match). Adding a rule requires only a data entry. |
-| **FR-04** | **Link checks (core).** Extract URLs; unshorten known shorteners via the SSRF guard; check Google Safe Browsing; flag brand lookalikes, risky TLDs, raw IPs and punycode. | A message with innocent text but a bank-lookalike link (e.g. `maybank2u-sahkan.xyz`) gets at least `berhati_hati`. A Safe Browsing match gives `bahaya`. SSRF tests pass ([SECURITY.md §8](../SECURITY.md#8-security-testing-requirements)). |
+| **FR-04** | **Link checks (core).** Extract URLs; unshorten known shorteners via the SSRF guard; check Google Safe Browsing; flag brand lookalikes, risky TLDs, raw IPs and punycode. | A message with innocent text but a bank-lookalike link (e.g. `maybank2u-sahkan.xyz`) gets at least `berhati_hati`. A Safe Browsing match gives `bahaya`. SSRF tests pass ([SECURITY.md §8](SECURITY.md#8-security-testing-requirements)). |
 | **FR-05** | **AI explanation with fallback.** `ilmu-mini-v3.3` writes the explanation from redacted text + triggered signals; the AI may raise the verdict one level, never lower it. On any ILMU failure, a template explanation is built from the triggered rules. | With an invalid key, a timeout, or a 429/402, the user still gets a full result with `aiUsed: false`. A prompt-injection sample never ends with a lower verdict than the rules gave. |
 | **FR-06** | **Phone-friendly input.** A large **Tampal** button reads the clipboard (`navigator.clipboard.readText()`), with a normal textarea fallback. A PWA manifest supports Add to Home Screen. | The iPhone parent and the Android parent can each paste and check a message without help (observed on Day 3). The app can be launched from the home screen on both phones. |
 | **FR-07** | **Check logging without content.** Each check stores verdict, score, rule IDs, domains, source, language, AI used, latency and a salted device hash. | No database column, log line or Redis key contains message text, OCR text or a full phone/IC/account number (verified in the Day 6 review). |
@@ -94,8 +94,8 @@ Login/accounts, a WhatsApp or Telegram bot, a native mobile app, storing message
 | NFR-02 | Accuracy | Scam recall, missed scams, false Bahaya on legit messages, injection resistance | PLAN §2 targets, measured by `scripts/eval.test.ts` |
 | NFR-03 | Availability | The app stays live from Day 1 through judging (9–14 Dec 2026) and, if top 10, the January 2027 finals | Live-link smoke test on Day 7 and 8 Dec morning |
 | NFR-04 | Resilience | Any single external dependency (ILMU, Safe Browsing, URLhaus, VirusTotal, RDAP) failing doesn't fail the check | Tests with mocked failures |
-| NFR-05 | Privacy | No message content stored; PII redacted before ILMU; see [SECURITY.md](../SECURITY.md) | Day 6 security review checklist |
-| NFR-06 | Security | Prompt injection, SSRF, abuse and secret-handling controls in [SECURITY.md](../SECURITY.md) | Security tests in SECURITY.md §8 |
+| NFR-05 | Privacy | No message content stored; PII redacted before ILMU; see [SECURITY.md](SECURITY.md) | Day 6 security review checklist |
+| NFR-06 | Security | Prompt injection, SSRF, abuse and secret-handling controls in [SECURITY.md](SECURITY.md) | Security tests in SECURITY.md §8 |
 | NFR-07 | Cost | The app's ILMU spend for the week stays ≤ ≈ RM 3; RM 5 stays reserved for judging | ILMU console balance checked daily; balance header logged |
 | NFR-08 | Usability / accessibility | Usable by older adults without help: ≥ 18 px text, colour + icon + word, BM plain language | Observed parent sessions (Day 3, 4) |
 | NFR-09 | Compatibility | Works on the parents' phones: Android (Chrome or Samsung Internet) and iPhone (Safari); exact models/versions: Needs confirmation | Tested on both phones on Day 1, 3, 7 |
@@ -122,7 +122,7 @@ WhatsApp → Share → SemakDulu → the service worker receives the POST, store
 
 ### 6.4 Verdict mapping
 
-Defined in [ARCHITECTURE.md §5](../ARCHITECTURE.md#verdict) (thresholds, hard overrides, AI escalate-only). Labels:
+Defined in [ARCHITECTURE.md §5](ARCHITECTURE.md#verdict) (thresholds, hard overrides, AI escalate-only). Labels:
 
 | Verdict ID | BM label | EN label | Colour |
 |---|---|---|---|
@@ -137,5 +137,5 @@ Defined in [ARCHITECTURE.md §5](../ARCHITECTURE.md#verdict) (thresholds, hard o
 - [ ] All Must requirements (FR-01–FR-10) pass their acceptance criteria on the live URL.
 - [ ] Both parents have completed checks on their own phones; real checks by people other than the developer are visible on `/statistik` (target counts: PLAN §2).
 - [ ] The eval meets the PLAN §2 accuracy targets.
-- [ ] The Day 6 security review ([SECURITY.md §8](../SECURITY.md#8-security-testing-requirements)) is complete with no open high-severity issues.
-- [ ] The submission checklist in [PLAN.md §1](../PLAN.md#submission-checklist-what-the-organisers-ask-for) is complete.
+- [ ] The Day 6 security review ([SECURITY.md §8](SECURITY.md#8-security-testing-requirements)) is complete with no open high-severity issues.
+- [ ] The submission checklist in [PLAN.md §1](PLAN.md#submission-checklist-what-the-organisers-ask-for) is complete.

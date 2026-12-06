@@ -2,9 +2,9 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
-// SECURITY.md §7.2. Nonce-based CSP is incompatible with Partial Prerendering (used by /statistik),
+// docs/SECURITY.md §7.2. Nonce-based CSP is incompatible with Partial Prerendering (used by /statistik),
 // so this follows the Next.js "without nonces" guide. 'unsafe-inline' scripts are acceptable here
-// because we never render untrusted HTML (SECURITY.md §6.3). Everything loads from our own origin:
+// because we never render untrusted HTML (docs/SECURITY.md §6.3). Everything loads from our own origin:
 // fonts are self-hosted, and all third-party calls (ILMU, Supabase, Upstash…) happen server-side.
 const csp = [
   "default-src 'self'",

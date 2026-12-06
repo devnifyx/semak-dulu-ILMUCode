@@ -1,6 +1,6 @@
 // SemakDulu service worker. One job only: receive Android "Share → SemakDulu" (Web Share Target,
 // FR-17). The shared text or screenshot is kept on this phone in Cache Storage and the page picks
-// it up; it never appears in a URL and never reaches our server's logs (SECURITY.md §7.2).
+// it up; it never appears in a URL and never reaches our server's logs (docs/SECURITY.md §7.2).
 // No page caching here, so a stale app can never be stuck on the phone.
 
 const SHARE_CACHE = "semakdulu-share";

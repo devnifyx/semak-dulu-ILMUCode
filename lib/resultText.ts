@@ -24,7 +24,7 @@ export function speechParts(result: ResultForText, lang: Lang): string[] {
 export const speechText = (result: ResultForText, lang: Lang) => speechParts(result, lang).join(" ");
 
 // What "Tanya keluarga" shares: the verdict and our own reason titles only. Never the message, the
-// explanation (the AI may quote the message) or any link or number from it (SECURITY.md §3).
+// explanation (the AI may quote the message) or any link or number from it (docs/SECURITY.md §3).
 export function shareText(result: ResultForText, lang: Lang, appUrl: string): string {
   const t = UI[lang];
   const v = VERDICT_TEXT[lang][result.verdict];

@@ -4,7 +4,7 @@ import http from "node:http";
 import https from "node:https";
 import net from "node:net";
 
-// SECURITY.md §5. The only place we contact an attacker-influenced URL is when following a
+// docs/SECURITY.md §5. The only place we contact an attacker-influenced URL is when following a
 // known link shortener's redirect. Every connection goes through `guardedLookup`, so the socket
 // can only connect to an address that passed the block list (this also defeats DNS rebinding:
 // there is no second, unchecked resolution).

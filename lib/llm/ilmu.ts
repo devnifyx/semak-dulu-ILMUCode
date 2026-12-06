@@ -8,7 +8,7 @@ type Failure = "no_key" | "timeout" | "rate_limited" | "quota" | "no_credit" | "
 export type ChatResult = { ok: true; content: string } | { ok: false; reason: Failure };
 export type SpeechResult = { ok: true; audio: ArrayBuffer } | { ok: false; reason: Failure };
 
-// Logs the shared RM 20 credit (never any content, SECURITY.md §3.4) and maps ILMU errors.
+// Logs the shared RM 20 credit (never any content, docs/SECURITY.md §3.4) and maps ILMU errors.
 function checkResponse(res: Response): Failure | null {
   const remaining = res.headers.get("x-ratelimit-remaining-requests");
   const balance = res.headers.get("x-ilmu-payg-balance-myr") ?? res.headers.get("x-ilmu-token-balance");

@@ -1,6 +1,6 @@
 # SemakDulu: HTTP API
 
-> The source of truth for the API contract. The processing pipeline behind `POST /api/check` is in [ARCHITECTURE.md §4](../ARCHITECTURE.md#4-request-flow-post-apicheck); security controls are in [SECURITY.md](../SECURITY.md).
+> The source of truth for the API contract. The processing pipeline behind `POST /api/check` is in [ARCHITECTURE.md §4](ARCHITECTURE.md#4-request-flow-post-apicheck); security controls are in [SECURITY.md](SECURITY.md).
 >
 > **Status:** `POST /api/check` is implemented for **text and screenshots** (steps 1.2–2.1, `app/api/check/route.ts`), with rate limits (1.3): request, response and error format as below. `/api/feedback` is implemented in step 3.1 (`app/api/feedback/route.ts`).
 
@@ -12,7 +12,7 @@
 |---|---|
 | Base URL | The deployment origin, e.g. `https://<project>.vercel.app` (TODO, Day 1) |
 | Format | JSON (`Content-Type: application/json`), UTF-8 |
-| Authentication | **None.** Public endpoints protected by rate limits, input caps and an origin check ([SECURITY.md §2.2](../SECURITY.md#22-public-api-protection-instead-of-auth)) |
+| Authentication | **None.** Public endpoints protected by rate limits, input caps and an origin check ([SECURITY.md §2.2](SECURITY.md#22-public-api-protection-instead-of-auth)) |
 | Consumers | The SemakDulu web app only (same origin). Not a public API. |
 | Language of messages | From the request's `lang` field (`ms` default) |
 | Runtime | Node.js (Next 16's default; no `runtime` export under Cache Components) |
@@ -40,7 +40,7 @@
 | 503 | `vision_unavailable` | Screenshot checks unavailable (daily vision budget used up, or ILMU vision down). The message asks the user to paste the text instead |
 | 500 | `internal_error` | Unexpected failure. The message is generic; no input is echoed |
 
-**Failures of ILMU, Safe Browsing, URLhaus, VirusTotal or RDAP are not API errors.** The check still returns `200` with whatever signals succeeded; ILMU failure gives a template explanation with `aiUsed: false` ([ARCHITECTURE.md §4, ILMU error handling](../ARCHITECTURE.md#ilmu-error-handling)).
+**Failures of ILMU, Safe Browsing, URLhaus, VirusTotal or RDAP are not API errors.** The check still returns `200` with whatever signals succeeded; ILMU failure gives a template explanation with `aiUsed: false` ([ARCHITECTURE.md §4, ILMU error handling](ARCHITECTURE.md#ilmu-error-handling)).
 
 ---
 

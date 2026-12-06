@@ -1,4 +1,4 @@
-// Screenshot input checks (docs/API.md, SECURITY.md §6.1): data URL, ≤ 2 MB decoded, and the
+// Screenshot input checks (docs/API.md, docs/SECURITY.md §6.1): data URL, ≤ 2 MB decoded, and the
 // bytes must really be PNG, JPEG or WebP (magic bytes), whatever the declared type says.
 
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;

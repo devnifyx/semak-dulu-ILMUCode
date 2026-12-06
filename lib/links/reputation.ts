@@ -4,7 +4,7 @@ import net from "node:net";
 import { env } from "../env";
 import { cacheGet, cacheSet } from "../redis";
 
-// Reputation lookups (SECURITY.md §3.3). Each returns null on missing key, timeout or error:
+// Reputation lookups (docs/SECURITY.md §3.3). Each returns null on missing key, timeout or error:
 // a failed lookup never fails the check (NFR-04).
 const TIMEOUT_MS = 3_000;
 

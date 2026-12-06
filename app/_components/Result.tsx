@@ -257,7 +257,7 @@ export function Result({
               <section id="pautan" className={`${styles.card} ${styles.o4}`}>
                 <CardHead icon={<LinkIcon size={22} />}>{fromQr ? t.linksHQr : t.linksH}</CardHead>
                 <p className={styles.linksWarn}>{t.linksWarn}</p>
-                {/* Shown as plain text, never as links (SECURITY.md §6.3). */}
+                {/* Shown as plain text, never as links (docs/SECURITY.md §6.3). */}
                 {result.links.map((link) => (
                   <div key={link.url} className={styles.link}>
                     <div className={styles.linkRow}>

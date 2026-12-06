@@ -10,7 +10,7 @@ import { runCheck } from "@/lib/pipeline";
 import { seedBrands } from "./helpers/official-sites-seed";
 import { checkRateLimit, consumeIlmuBudget, ILMU_DAILY_BUDGET, resetMemoryLimits } from "@/lib/ratelimit";
 
-describe("SSRF guard: blocked addresses (SECURITY.md §5.3)", () => {
+describe("SSRF guard: blocked addresses (docs/SECURITY.md §5.3)", () => {
   it.each([
     "0.0.0.0", "10.0.0.1", "100.64.0.1", "127.0.0.1", "169.254.169.254", "172.16.0.1", "172.31.255.255",
     "192.168.1.1", "224.0.0.1", "255.255.255.255", "::", "::1", "fc00::1", "fd12:3456::1", "fe80::1", "ff02::1",

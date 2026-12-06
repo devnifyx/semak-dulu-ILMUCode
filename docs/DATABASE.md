@@ -1,6 +1,6 @@
 # SemakDulu: Data storage
 
-> The source of truth for persisted data. What may and may not be stored is governed by [SECURITY.md §3](../SECURITY.md#3-secure-data-handling): **no message content, ever.**
+> The source of truth for persisted data. What may and may not be stored is governed by [SECURITY.md §3](SECURITY.md#3-secure-data-handling): **no message content, ever.**
 
 The project needs persistent storage for one purpose: **proof of real use and accuracy** (`/statistik`, feedback). It stores no user accounts and no messages.
 

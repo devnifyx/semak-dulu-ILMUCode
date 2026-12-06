@@ -4,7 +4,7 @@ import { env } from "../env";
 import { MAX_IMAGE_BYTES, sniffImageType } from "../image";
 
 // "Bandingkan laman": a phone-sized picture of a page, taken by Firecrawl (POST /v2/scrape).
-// Firecrawl's browser opens the page, not our server (SECURITY.md §5); we only download the
+// Firecrawl's browser opens the page, not our server (docs/SECURITY.md §5); we only download the
 // finished picture, and only from Firecrawl's own storage host.
 
 const SCRAPE_URL = "https://api.firecrawl.dev/v2/scrape";

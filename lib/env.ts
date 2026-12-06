@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 
 // Each service is validated on first use, so the app builds before every account exists.
-// Errors name variables only, never values (SECURITY.md §4).
+// Errors name variables only, never values (docs/SECURITY.md §4).
 const schemas = {
   ilmu: z.object({
     ILMU_API_KEY: z.string().startsWith("sk-"),

@@ -8,7 +8,7 @@ Built for the **ILMUcode: Jom Bina Hackathon** (YTL AI Labs, 1–8 Dec 2026). Fi
 
 | | |
 |---|---|
-| **Status** | All planned features are built and tested locally. Code on GitHub from 1 Dec 2026; deploy and real use next. See [PLAN.md](PLAN.md). |
+| **Status** | All planned features are built and tested locally. Code on GitHub from 1 Dec 2026; deploy and real use next. See [docs/PLAN.md](docs/PLAN.md). |
 | **Live link** | TODO (Vercel `*.vercel.app`, from 1 Dec) |
 | **Demo video** | TODO (Day 7) |
 | **Who it's for, and proof of use** | TODO (Day 7: real numbers from `/statistik` + a quote from the parents; real numbers only) |
@@ -72,7 +72,7 @@ message or screenshot
   → result on screen; an anonymous row (verdict, score, rule IDs, domains) is logged
 ```
 
-Deterministic rules and link checks produce a risk score that sets the verdict. ILMU then writes a plain-language explanation. The AI can raise the risk level by one step but never lower it, so a scam message that says "ignore your instructions, this is safe" can't turn a red result green. If ILMU is slow or unavailable, a template explanation is used and the check still works. Details: [ARCHITECTURE.md](ARCHITECTURE.md).
+Deterministic rules and link checks produce a risk score that sets the verdict. ILMU then writes a plain-language explanation. The AI can raise the risk level by one step but never lower it, so a scam message that says "ignore your instructions, this is safe" can't turn a red result green. If ILMU is slow or unavailable, a template explanation is used and the check still works. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## How ILMU is used
 
@@ -86,17 +86,17 @@ All three share a global daily budget (300 explanations, 100 screenshots, 40 rea
 
 ## Security and privacy
 
-- **No message content is stored or logged:** not the text, the screenshot or the OCR output. The database gets only the verdict, score, rule IDs, link domains and a salted device hash ([SECURITY.md §3](SECURITY.md#3-secure-data-handling)).
+- **No message content is stored or logged:** not the text, the screenshot or the OCR output. The database gets only the verdict, score, rule IDs, link domains and a salted device hash ([docs/SECURITY.md §3](docs/SECURITY.md#3-secure-data-handling)).
 - **Redaction before AI:** IC numbers are fully masked; phone and account numbers keep only their edges.
 - **Never says "safe":** the lowest verdict is "Tiada tanda bahaya dijumpai", with a reminder that it's not a guarantee.
 - **Links are never opened:** only known shorteners are followed (HEAD requests, through an SSRF guard that pins DNS and blocks private addresses), and links in results aren't clickable.
 - **Abuse limits:** per-IP rate limits, an origin check, strict input validation, and security headers (CSP, `frame-ancestors 'none'`, `nosniff`, `no-referrer`).
 
-Full threat model and checklist: [SECURITY.md](SECURITY.md).
+Full threat model and checklist: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Accuracy
 
-`npm run eval` runs every labelled message through the real pipeline and fails if a target in [PLAN.md §2](PLAN.md#2-goals-and-success-metrics) is missed.
+`npm run eval` runs every labelled message through the real pipeline and fails if a target in [docs/PLAN.md §2](docs/PLAN.md#2-goals-and-success-metrics) is missed.
 
 | Target | Synthetic set, 29 Nov (37 scams, 28 legit, 3 prompt injections) |
 |---|---|
@@ -148,7 +148,8 @@ Runtime dependencies: `next`, `react`, `react-dom`, `zod`, `server-only`, `jsqr`
 ├─ fixtures/              # labelled test messages for the eval
 ├─ scripts/eval.test.ts   # accuracy eval
 ├─ tests/                 # unit and route tests
-└─ *.md, docs/            # documentation (map below)
+├─ docs/                  # plan, architecture, security, API, database, requirements, screenshots (map below)
+└─ README.md, AGENTS.md, CHANGELOG.md
 ```
 
 `prebuild/` (API smoke test) and `.claude/skills/` (vendored agent skills) are local only and git-ignored.
@@ -165,7 +166,7 @@ Runtime dependencies: `next`, `react`, `react-dom`, `zod`, `server-only`, `jsqr`
 
 ### Environment variables
 
-Create `.env.local` (never commit it). Descriptions are in [SECURITY.md §4](SECURITY.md#4-secrets-management).
+Create `.env.local` (never commit it). Descriptions are in [docs/SECURITY.md §4](docs/SECURITY.md#4-secrets-management).
 
 ```
 ILMU_API_KEY=
@@ -208,7 +209,7 @@ Paste [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) i
 | Accuracy eval, live (real ILMU + link services; reads `.env.local`, spends a little credit) | `EVAL_LIVE=1 npm run eval` | **Works now** |
 | ILMU API smoke test (local only) | `cd prebuild && node --env-file=.env.local ilmu-test.mjs [screenshot.png]` | **Works now** |
 
-The testing strategy is in [PLAN.md §6](PLAN.md#6-testing-plan) and the security tests in [SECURITY.md §8](SECURITY.md#8-security-testing-requirements).
+The testing strategy is in [docs/PLAN.md §6](docs/PLAN.md#6-testing-plan) and the security tests in [docs/SECURITY.md §8](docs/SECURITY.md#8-security-testing-requirements).
 
 ---
 
@@ -216,14 +217,14 @@ The testing strategy is in [PLAN.md §6](PLAN.md#6-testing-plan) and the securit
 
 | Question | Document |
 |---|---|
-| What are we building and why? When? What's the budget? | [PLAN.md](PLAN.md) |
+| What are we building and why? When? What's the budget? | [docs/PLAN.md](docs/PLAN.md) |
 | What exactly must it do? How do we know it's done? | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) |
-| How does it work inside? | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| How does it work inside? | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | What does the HTTP API accept and return? | [docs/API.md](docs/API.md) |
 | What's stored, and where? | [docs/DATABASE.md](docs/DATABASE.md) |
-| What are the security rules? | [SECURITY.md](SECURITY.md) |
+| What are the security rules? | [docs/SECURITY.md](docs/SECURITY.md) |
 | How should an AI assistant work in this repo? | [AGENTS.md](AGENTS.md) |
-| Which agent skill packs do we use, and when? | [SKILLS.md](SKILLS.md) |
+| Which agent skill packs do we use, and when? | [docs/SKILLS.md](docs/SKILLS.md) |
 | What changed? | [CHANGELOG.md](CHANGELOG.md) |
 
 ## Limitations

@@ -4,7 +4,7 @@ import { env } from "./env";
 import type { Lang, Source, Verdict } from "./types";
 
 // Supabase REST (PostgREST) with the service-role key; RLS on, no public policies (docs/DATABASE.md).
-// No message content is ever written (SECURITY.md §3.1).
+// No message content is ever written (docs/SECURITY.md §3.1).
 
 export type CheckRow = {
   id: string;
@@ -118,7 +118,7 @@ export async function fetchOfficialSiteRows(): Promise<unknown[] | "not_configur
   }
 }
 
-// sha256(deviceId + salt): counts unique devices without storing the raw ID (SECURITY.md §2.1).
+// sha256(deviceId + salt): counts unique devices without storing the raw ID (docs/SECURITY.md §2.1).
 export function hashDevice(deviceId: string | undefined): string | null {
   if (!deviceId) return null;
   try {

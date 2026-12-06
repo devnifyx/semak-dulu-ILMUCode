@@ -1,4 +1,4 @@
-// Red-flag rules as data (ARCHITECTURE.md §5). Adding a rule = adding an entry here.
+// Red-flag rules as data (docs/ARCHITECTURE.md §5). Adding a rule = adding an entry here.
 // Rule IDs are stored in the database: never rename them.
 //
 // A rule matches when ANY pattern in `any` matches, ALL patterns in `all` match, and (if set)

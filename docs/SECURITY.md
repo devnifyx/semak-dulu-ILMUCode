@@ -37,11 +37,11 @@
 
 ### 2.2 Public API protection (instead of auth)
 `POST /api/check` and `POST /api/feedback` are unauthenticated by design. They're protected by:
-- **Per-IP rate limits** and a **global daily ILMU call budget** (values in [docs/API.md](docs/API.md#3-rate-limits)). Rate-limit keys use a hash of the IP; raw IPs are never stored in the database.
+- **Per-IP rate limits** and a **global daily ILMU call budget** (values in [docs/API.md](API.md#3-rate-limits)). Rate-limit keys use a hash of the IP; raw IPs are never stored in the database.
 - **Input size caps** enforced before any external call.
 - **Origin check (implemented, step 1.3):** `POST` requests whose `Origin` header is present and doesn't match our own host get `403`. Non-browser clients can still call the API, so rate limits remain the real control.
 - **Client IP:** taken from `X-Forwarded-For` (first entry). Vercel overwrites any client-supplied `X-Forwarded-For` with the real client IP, so it can't be spoofed to dodge limits (confirmed in the Vercel request-headers docs, step 3.2). This holds only behind Vercel; another host would need its own check.
-- **Unguessable check IDs** (UUIDv4) for feedback; one feedback row per check (see [docs/DATABASE.md](docs/DATABASE.md)).
+- **Unguessable check IDs** (UUIDv4) for feedback; one feedback row per check (see [docs/DATABASE.md](DATABASE.md)).
 
 ### 2.3 Operator access
 - Database: Supabase **service role key**, used only server-side. **Row Level Security is enabled on all tables with no public policies**, so the anon key (if ever exposed) can read or write nothing.
@@ -145,7 +145,7 @@ The link unshortener is the only place where we fetch an attacker-chosen URL. Co
 ## 6. Input validation, prompt injection and output handling
 
 ### 6.1 Input validation (server, zod)
-- Exactly one of `text` or `image` per check; limits as in [docs/API.md](docs/API.md#post-apicheck): text ≤ 5,000 chars, image ≤ 2 MB decoded, PNG/JPEG/WebP only (**check magic bytes**, not just the declared type).
+- Exactly one of `text` or `image` per check; limits as in [docs/API.md](API.md#post-apicheck): text ≤ 5,000 chars, image ≤ 2 MB decoded, PNG/JPEG/WebP only (**check magic bytes**, not just the declared type).
 - Enumerated fields (`source`, `lang`) are strictly validated; `deviceId` must be a UUID.
 - URLs are parsed with the WHATWG `URL` parser; unparseable URLs are treated as suspicious text, not fetched.
 - Reject unknown fields. Return generic BM/EN error messages that don't echo the input.
@@ -175,7 +175,7 @@ The link unshortener is the only place where we fetch an attacker-chosen URL. Co
 ## 7. Dependency and platform security
 
 ### 7.1 Dependencies
-- Minimal set (see [AGENTS.md §6](AGENTS.md#6-dependency-management)); ask before adding any.
+- Minimal set (see [AGENTS.md §6](../AGENTS.md#6-dependency-management)); ask before adding any.
 - Exact versions pinned; `package-lock.json` committed.
 - `npm audit` before the Day 6 review and before submission; fix high/critical issues or document why not. **28 Nov (step 3.2): 0 vulnerabilities.**
 - Optional: enable GitHub Dependabot alerts on the repo (Needs confirmation).

@@ -3,7 +3,7 @@
 > "Semak dulu sebelum percaya." Paste a suspicious WhatsApp message, link or screenshot and get a clear verdict in Bahasa Malaysia.
 
 **Project plan, timeline and checklists:** [PLAN.md](PLAN.md)
-**Related:** [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) · [docs/API.md](docs/API.md) · [docs/DATABASE.md](docs/DATABASE.md) · [SECURITY.md](SECURITY.md)
+**Related:** [docs/REQUIREMENTS.md](REQUIREMENTS.md) · [docs/API.md](API.md) · [docs/DATABASE.md](DATABASE.md) · [SECURITY.md](SECURITY.md)
 **For:** my parents (first real users).
 **Deadline:** build 1–7 Dec 2026, submit by 8 Dec 12pm. Repo commits must fall between 1 and 7 Dec.
 
@@ -124,7 +124,7 @@ On every successful call, log `x-ratelimit-remaining-requests` and the balance h
 
 ### Request and response shape
 
-Defined in [docs/API.md](docs/API.md#post-apicheck) (`CheckRequest`, `CheckResponse`, error codes, rate limits).
+Defined in [docs/API.md](API.md#post-apicheck) (`CheckRequest`, `CheckResponse`, error codes, rate limits).
 
 ---
 
@@ -232,7 +232,7 @@ The full threat model, controls and security tests are in **[SECURITY.md](SECURI
 
 ## 7. Data model (Supabase)
 
-Two Postgres tables, `checks` (one row per check: verdict, score, rule IDs, domains, salted device hash; **no message content**) and `feedback`, with RLS on and no public policies. Plus Upstash Redis for rate-limit/budget counters and the VirusTotal cache. The schema, constraints, Redis keys and migration process are in **[docs/DATABASE.md](docs/DATABASE.md)**.
+Two Postgres tables, `checks` (one row per check: verdict, score, rule IDs, domains, salted device hash; **no message content**) and `feedback`, with RLS on and no public policies. Plus Upstash Redis for rate-limit/budget counters and the VirusTotal cache. The schema, constraints, Redis keys and migration process are in **[docs/DATABASE.md](DATABASE.md)**.
 
 `/statistik` shows total checks, how many were flagged Bahaya / Berhati-hati, unique devices and the feedback rate. That is the "my mum checked X messages, it caught Y scams" proof for the submission.
 

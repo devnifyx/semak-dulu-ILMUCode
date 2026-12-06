@@ -35,7 +35,7 @@ export async function runCheck(
   const { score, verdict: ruleVerdict } = scoreHits(hits);
   const reasons = reasonsFor(hits, input.lang);
 
-  // Only redacted text goes to ILMU (SECURITY.md §3.2). After a sticker raise it gets the raised
+  // Only redacted text goes to ILMU (docs/SECURITY.md §3.2). After a sticker raise it gets the raised
   // verdict, so its words match the banner.
   const explained = await deps.explain({
     redactedText: redact(input.text, found),
