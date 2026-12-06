@@ -1,6 +1,10 @@
 # --- SemakDulu ---
 .claude/
 
+# Working notes kept on the developer's machine only
+AGENTS.md
+CHANGELOG.md
+
 # Lighthouse reports saved from Chrome DevTools (results are summarised in CHANGELOG.md)
 *.report.html
 *.report.json

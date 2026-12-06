@@ -2,7 +2,7 @@
 
 Third-party skill packs the developer has chosen to use with AI coding assistants on SemakDulu. Each entry says what the pack does, how to install it, where it helps in [PLAN.md](PLAN.md), and where it conflicts with this project's rules.
 
-> **Precedence: project rules win.** If a skill's instructions conflict with [AGENTS.md](../AGENTS.md), [SECURITY.md](SECURITY.md) or [PLAN.md](PLAN.md), follow the project docs. Skills are general-purpose; these docs encode decisions specific to this project (commit window, no stored messages, rules-decide-AI-explains, ILMU budget).
+> **Precedence: project rules win.** If a skill's instructions conflict with AGENTS.md, [SECURITY.md](SECURITY.md) or [PLAN.md](PLAN.md), follow the project docs. Skills are general-purpose; these docs encode decisions specific to this project (commit window, no stored messages, rules-decide-AI-explains, ILMU budget).
 
 Descriptions below are summarised from each repository's README, checked **28 Nov 2026**. All three are MIT-licensed.
 
@@ -57,7 +57,7 @@ It also includes `systematic-debugging`, `verification-before-completion` and `d
 
 **Conflicts and cautions:**
 - **Commits:** its TDD loop commits after each task. That's fine only inside the **1–7 Dec** window, and AGENTS.md still says to commit only when the developer asks.
-- **Test-first everywhere** goes further than [AGENTS.md §7](../AGENTS.md#7-testing-requirements); our required test list is the minimum, and TDD is optional on top of it.
+- **Test-first everywhere** goes further than AGENTS.md §7; our required test list is the minimum, and TDD is optional on top of it.
 - **Cost:** long autonomous subagent runs use many tokens. In **ILMUcode** that spends the shared RM 20 credit ([PLAN.md §2](PLAN.md#ilmu-credit-budget-rm-2000-pay-as-you-go-from-the-organisers)).
 - **Telemetry:** its optional visual companion loads a logo from the authors' website (version number only, per the README). Opt out with `SUPERPOWERS_DISABLE_TELEMETRY=1`.
 
@@ -120,7 +120,7 @@ In Claude Code it also shows a **band** with task cost, tokens and test status.
 Other agents: copy its `AGENTS.md` or install `skills/ponytail/SKILL.md` (see the repo's `INSTALL.md`). Per its README, only install from `DietrichGebert/ponytail` on GitHub or `@dietrichgebert/ponytail` on npm.
 
 **How to use it here:**
-- Fits the plan's bias: platform APIs first (canvas resize, `fetch`, `crypto`, clipboard), few dependencies ([AGENTS.md §6](../AGENTS.md#6-dependency-management)), and the cut list.
+- Fits the plan's bias: platform APIs first (canvas resize, `fetch`, `crypto`, clipboard), few dependencies (AGENTS.md §6), and the cut list.
 - Run **`/ponytail-review`** before each commit and **`/ponytail-audit`** in the Day 6 hardening review, alongside the [SECURITY.md §8](SECURITY.md#8-security-testing-requirements) checklist.
 - `/ponytail-debt` on Day 7 turns deferred `shortcut:` comments into a list for the README "Limitations" section.
 

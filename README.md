@@ -200,7 +200,7 @@ Runtime dependencies: `next`, `react`, `react-dom`, `zod`, `server-only` and `js
 ├─ scripts/eval.test.ts   # accuracy eval
 ├─ tests/                 # unit and route tests
 ├─ docs/                  # plan, architecture, security, API, database, requirements, screenshots
-└─ README.md, AGENTS.md, CHANGELOG.md
+└─ README.md
 ```
 
 ---
@@ -270,9 +270,7 @@ The testing strategy is in [docs/PLAN.md §6](docs/PLAN.md#6-testing-plan) and t
 | What does the HTTP API accept and return? | [docs/API.md](docs/API.md) |
 | What's stored, and where? | [docs/DATABASE.md](docs/DATABASE.md) |
 | What are the security rules? | [docs/SECURITY.md](docs/SECURITY.md) |
-| How should an AI assistant work in this repo? | [AGENTS.md](AGENTS.md) |
 | Which agent skill packs do we use, and when? | [docs/SKILLS.md](docs/SKILLS.md) |
-| What changed? | [CHANGELOG.md](CHANGELOG.md) |
 
 ## Limitations
 

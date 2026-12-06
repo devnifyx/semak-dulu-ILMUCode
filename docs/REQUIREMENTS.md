@@ -99,7 +99,7 @@ Login/accounts, a WhatsApp or Telegram bot, a native mobile app, storing message
 | NFR-07 | Cost | The app's ILMU spend for the week stays ≤ ≈ RM 3; RM 5 stays reserved for judging | ILMU console balance checked daily; balance header logged |
 | NFR-08 | Usability / accessibility | Usable by older adults without help: ≥ 18 px text, colour + icon + word, BM plain language | Observed parent sessions (Day 3, 4) |
 | NFR-09 | Compatibility | Works on the parents' phones: Android (Chrome or Samsung Internet) and iPhone (Safari); exact models/versions: Needs confirmation | Tested on both phones on Day 1, 3, 7 |
-| NFR-10 | Maintainability | Rules as data; pipeline steps as separate pure modules; strict TypeScript | Code review against [AGENTS.md](../AGENTS.md) |
+| NFR-10 | Maintainability | Rules as data; pipeline steps as separate pure modules; strict TypeScript | Code review against AGENTS.md |
 
 ---
 

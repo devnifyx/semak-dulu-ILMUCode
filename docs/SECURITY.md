@@ -175,7 +175,7 @@ The link unshortener is the only place where we fetch an attacker-chosen URL. Co
 ## 7. Dependency and platform security
 
 ### 7.1 Dependencies
-- Minimal set (see [AGENTS.md §6](../AGENTS.md#6-dependency-management)); ask before adding any.
+- Minimal set (see AGENTS.md §6); ask before adding any.
 - Exact versions pinned; `package-lock.json` committed.
 - `npm audit` before the Day 6 review and before submission; fix high/critical issues or document why not. **28 Nov (step 3.2): 0 vulnerabilities.**
 - Optional: enable GitHub Dependabot alerts on the repo (Needs confirmation).
