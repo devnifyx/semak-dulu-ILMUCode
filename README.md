@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/banner.jpg" alt="SemakDulu: Semak dulu sebelum percaya. A daughter helps her mother check a WhatsApp message on a phone that shows a red BAHAYA verdict." width="100%">
+</p>
+
 # SemakDulu
 
 > *"Semak dulu sebelum percaya."* Check before you trust.
@@ -10,6 +14,25 @@ Built for the **ILMUcode: Jom Bina Hackathon** (YTL AI Labs, 1–8 Dec 2026). Th
 |---|---|
 | **Live app** | https://semak-dulu-iota.vercel.app |
 | **Usage numbers** | `/statistik` on the live app (real use only, no message text) |
+
+---
+
+## See it in action
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/images/app-home.jpg" alt="SemakDulu welcome screen in Bahasa Malaysia with a large Semak mesej button"></td>
+    <td width="33%" valign="top"><img src="docs/images/app-verdict.jpg" alt="Result screen with a red BAHAYA banner and buttons to hear the result or ask the family"></td>
+    <td width="33%" valign="top"><img src="docs/images/app-signs.jpg" alt="What to do next, a button to call NSRC 997, and the user's message with the warning words marked"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>1. Open the app</b><br>Big text, BM by default, no account.</td>
+    <td align="center"><b>2. Get a clear verdict</b><br>Colour, icon and word, never "safe".</td>
+    <td align="center"><b>3. Know what to do</b><br>Next steps, and the warning words marked.</td>
+  </tr>
+</table>
+
+<sub>Screenshots from the live app at phone size, using a made-up "new number" scam message.</sub>
 
 ---
 
