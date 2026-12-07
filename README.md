@@ -14,6 +14,7 @@ Built for the **ILMUcode: Jom Bina Hackathon** (YTL AI Labs, 1–8 Dec 2026). Th
 |---|---|
 | **Live app** | https://semak-dulu-iota.vercel.app |
 | **Usage numbers** | `/statistik` on the live app (real use only, no message text) |
+| **Videos** | [Demo, demo guide and real user proof on Google Drive](https://drive.google.com/drive/folders/1eoYn5sJfPzPa8DvkVJ3ZNyGyt8zSZVKH) |
 
 ---
 
